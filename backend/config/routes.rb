@@ -13,6 +13,8 @@ Rails.application.routes.draw do
 
       resource :me, only: :show, controller: "me"
 
+      resources :watchlist_items, only: %i[index create destroy], param: :property_id
+
       resources :properties, only: %i[index show] do
         get :facets, on: :collection
       end

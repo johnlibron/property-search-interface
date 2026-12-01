@@ -7,6 +7,8 @@ class Property < ApplicationRecord
 
   belongs_to :suburb
   has_many :events, -> { order(created_at: :desc) }, class_name: "PropertyEvent", inverse_of: :property, dependent: :delete_all
+  has_many :watchlist_items, dependent: :delete_all
+  has_many :watchers, through: :watchlist_items, source: :user
 
   validates :address, :listed_at, presence: true
   validates :division, inclusion: { in: DIVISIONS }
