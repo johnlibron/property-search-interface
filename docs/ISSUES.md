@@ -1,0 +1,55 @@
+# Issue log
+
+Problems hit while building this project, what caused them, and how each was fixed.
+Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
+
+---
+
+## 1. TypeScript 7 breaks the linter
+
+- **Module:** frontend (stack selection)
+- **Symptom:** TypeScript 7.0.2 is the newest release, but installing it next to `typescript-eslint` 8.74 fails the peer-dependency check.
+- **Cause:** `typescript-eslint` only supports `typescript >=4.8.4 <6.1.0`. TypeScript 7 is the new native (Go) compiler and lint tooling hasn't caught up.
+- **Fix:** Pinned **TypeScript 6.0.3**, the newest version the linter supports. Jest compiles through SWC, so it doesn't depend on the TypeScript version.
+
+## 2. ESLint 10 gives peer warnings with Next.js lint rules
+
+- **Module:** frontend (stack selection)
+- **Symptom:** `npm install eslint@10 eslint-config-next@16` prints `ERESOLVE overriding peer dependency` three times.
+- **Cause:** Plugins bundled by `eslint-config-next` (React, JSX a11y, import) still declare `eslint <=9` as a peer.
+- **Fix:** Pinned **ESLint 9.39**. With it the install is clean and `eslint` passes. Revisit when the Next.js plugins declare ESLint 10 support.
+
+## 3. ActionCable refuses redis gem 6
+
+- **Module:** backend (stack selection)
+- **Symptom:** The newest `redis` gem is 6.1.1, but ActionCable's Redis adapter would fail to load with it.
+- **Cause:** `actioncable-8.1/lib/action_cable/subscription_adapter/redis.rb` declares `gem "redis", ">= 4", "< 6"`.
+- **Fix:** Pinned `gem "redis", "~> 5.4"` (resolves to 5.4.1). Sidekiq 8 uses `redis-client` directly, so it isn't affected.
+
+## 4. jest-dom 6.10 is a broken release
+
+- **Module:** frontend (stack selection)
+- **Symptom:** npm warns that `@testing-library/jest-dom@6.10.0` is deprecated.
+- **Cause:** The maintainers published breaking changes (Node >=22, a required `@testing-library/dom` peer) as a minor release.
+- **Fix:** Used **jest-dom 7.0.1**. Its `vitest` peer is optional, so it works with Jest 30.
+
+## 5. No PostGIS image for Apple Silicon
+
+- **Module:** repo scaffold
+- **Symptom:** `docker pull postgis/postgis:18-3.7` fails with `no matching manifest for linux/arm64/v8`.
+- **Cause:** The official PostGIS images are published for `linux/amd64` only.
+- **Fix:** Dropped PostGIS. Location search uses Postgres's built-in `cube` + `earthdistance` extensions, which ship with the official multi-arch `postgres:18-alpine` image and with Postgres.app. Radius queries still use a GiST index (`ll_to_earth(latitude, longitude)`), and there's one less dependency for other developers.
+
+## 6. ruby-build doesn't know Ruby 4.0.10
+
+- **Module:** repo scaffold
+- **Symptom:** `rbenv install --list` only offers up to 4.0.1.
+- **Cause:** The locally installed `ruby-build` definitions were from January 2026.
+- **Fix:** `brew upgrade ruby-build`, then `rbenv install 4.0.10`. The README's native setup section says to do this.
+
+## 7. Module branches can't nest under the integration branch
+
+- **Module:** repo scaffold (git workflow)
+- **Symptom:** The plan was `feat/property-search` as the integration branch with module branches like `feat/property-search/scaffold`, but git refuses to create both.
+- **Cause:** Git stores branches as files under `refs/heads/`, so `feat/property-search` can't be a file and a folder at the same time.
+- **Fix:** Module branches use a numbered suffix instead: `feat/property-search-01-scaffold`, `feat/property-search-02-api-skeleton`, and so on. Each module PR targets the previous module's branch (stacked PRs), and the first targets `feat/property-search`.
