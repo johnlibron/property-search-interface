@@ -53,3 +53,10 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** The plan was `feat/property-search` as the integration branch with module branches like `feat/property-search/scaffold`, but git refuses to create both.
 - **Cause:** Git stores branches as files under `refs/heads/`, so `feat/property-search` can't be a file and a folder at the same time.
 - **Fix:** Module branches use a numbered suffix instead: `feat/property-search-01-scaffold`, `feat/property-search-02-api-skeleton`, and so on. Each module PR targets the previous module's branch (stacked PRs), and the first targets `feat/property-search`.
+
+## 8. Specs crash on a missing `REDIS_URL`
+
+- **Module:** API skeleton
+- **Symptom:** The first request spec failed with `KeyError: key not found: "REDIS_URL"` from `config/cable.yml`.
+- **Cause:** Rails evaluates the ERB for every environment in `cable.yml`, not only the current one, so the production block's `ENV.fetch("REDIS_URL")` raised in test.
+- **Fix:** All Redis URLs now come from one setting, `config.x.redis_url` in `config/application.rb`. It reads `REDIS_URL` and falls back to the Docker Compose Redis, so no environment's ERB raises. Cache, ActionCable and Sidekiq use logical databases 0, 1 and 2 on that server.

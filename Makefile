@@ -5,7 +5,7 @@ SHELL := /bin/bash
 -include .env
 export
 
-.PHONY: help env deps down reset
+.PHONY: help env deps down reset api-setup api api-test api-lint api-ci
 
 help: ## List available tasks
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -21,3 +21,20 @@ down: ## Stop all containers
 
 reset: ## Stop containers and delete their data volumes
 	docker compose down -v
+
+# ---------- Backend (Rails API) ----------
+
+api-setup: deps ## Install gems and prepare the database
+	cd backend && bundle install && bin/rails db:prepare
+
+api: ## Run the Rails API on API_PORT (default 4000)
+	cd backend && bin/rails server -p $(or $(API_PORT),4000)
+
+api-test: ## Run RSpec
+	cd backend && bundle exec rspec
+
+api-lint: ## Run rubocop and brakeman
+	cd backend && bin/rubocop && bin/brakeman --quiet --no-pager
+
+api-ci: ## Run every backend check (lint, audit, brakeman, specs)
+	cd backend && bin/ci
