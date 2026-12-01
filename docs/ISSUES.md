@@ -119,3 +119,14 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** The Next.js dev overlay showed `Route "/properties/[id]": Next.js encountered URL data usePathname() in a Client Component outside of <Suspense>`.
 - **Cause:** With Cache Components on, Next.js prerenders a static shell for each route. `UserMenu`, rendered in the root layout, reads the current path to build its "sign in and come back" link, and on a dynamic route that's only known at request time.
 - **Fix:** The layout wraps `UserMenu` in `<Suspense>` with a small skeleton fallback. The shell stays static and the menu streams in, as the build output shows (`◐ /properties/[id]`, partial prerender).
+
+## 16. One live update didn't reach the page (not reproduced)
+
+- **Module:** web real-time
+- **Symptom:** On the first manual test, the server logged the broadcast on both channels, but the open page showed no price change and no toast. The header still said "Live".
+- **Investigation:**
+  - The real payload parsed fine against the client schema.
+  - Temporary logging in the `received` handlers, plus a clean page load, showed messages arriving and being applied.
+  - Three more changes in a row after a hard reload all updated the card and showed toasts.
+- **Likely cause:** The page had been open while `providers.tsx` and `layout.tsx` were edited. Next.js Fast Refresh then re-ran the provider's effects on a stale module, which can leave a connection without its handlers. This only happens in development.
+- **Status:** Not reproducible after a reload. The Playwright end-to-end test for live updates covers it on every run against a fresh page.

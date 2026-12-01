@@ -2,6 +2,7 @@ import Link from "next/link";
 import { memo, type ReactNode } from "react";
 import type { Property } from "@/lib/api/schemas";
 import { formatPrice, formatRelativeDays, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/format";
+import { ChangeBadge } from "@/features/realtime/ChangeBadge";
 import { PropertyArt } from "./PropertyArt";
 
 const STATUS_STYLES = {
@@ -36,6 +37,9 @@ export const PropertyCard = memo(function PropertyCard({ property, action }: Pro
           {STATUS_LABELS[property.status]}
         </span>
         {action && <div className="absolute right-3 top-3 z-10">{action}</div>}
+        <div className="absolute bottom-3 left-3">
+          <ChangeBadge propertyId={property.id} />
+        </div>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
         <p className="text-lg font-semibold" data-testid="price">
