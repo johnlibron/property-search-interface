@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -16,11 +16,22 @@ import { searchQueryOptions } from "./queries";
 
 const ROW_ESTIMATE_PX = 300;
 
+type RenderAction = (property: Property) => ReactNode;
+
+/**
+ * Re-renders only when its property object changes. TanStack Query keeps
+ * unchanged objects identical across refetches and live patches, so loading
+ * page 5 or a price change on one listing doesn't re-render the other cards.
+ */
+const ResultCard = memo(function ResultCard({ property, renderAction }: { property: Property; renderAction?: RenderAction }) {
+  return <PropertyCard property={property} action={renderAction?.(property)} />;
+});
+
 type Props = {
   filters: SearchFilters;
   onClearFilters: () => void;
-  /** Renders the action (watch button) for a card. */
-  renderAction?: (property: Property) => ReactNode;
+  /** Renders the action (watch button) for a card. Pass a stable function. */
+  renderAction?: RenderAction;
 };
 
 /**
@@ -119,7 +130,7 @@ export function PropertyResults({ filters, onClearFilters, renderAction }: Props
             }}
           >
             {rows[item.index]?.map((property) => (
-              <PropertyCard key={property.id} property={property} action={renderAction?.(property)} />
+              <ResultCard key={property.id} property={property} renderAction={renderAction} />
             ))}
           </div>
         ))}

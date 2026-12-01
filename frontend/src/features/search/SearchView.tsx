@@ -1,10 +1,15 @@
 "use client";
 
 import { useCallback } from "react";
+import type { Property } from "@/lib/api/schemas";
 import { EMPTY_FILTERS } from "@/lib/search-params";
+import { WatchButton } from "@/features/watchlist/WatchButton";
 import { PropertyResults } from "./PropertyResults";
 import { SearchFilters } from "./SearchFilters";
 import { useSearchFilters } from "./useSearchFilters";
+
+// Module-level, so the function identity never changes between renders.
+const renderWatchButton = (property: Property) => <WatchButton property={property} />;
 
 export function SearchView() {
   const { filters, setFilters } = useSearchFilters();
@@ -17,7 +22,7 @@ export function SearchView() {
           <SearchFilters filters={filters} onChange={setFilters} />
         </div>
       </aside>
-      <PropertyResults filters={filters} onClearFilters={clearFilters} />
+      <PropertyResults filters={filters} onClearFilters={clearFilters} renderAction={renderWatchButton} />
     </div>
   );
 }
