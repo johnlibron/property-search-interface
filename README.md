@@ -10,6 +10,18 @@ Built for the Landchecker senior full-stack coding challenge.
 | Web | Next.js 16, React 19, TypeScript 6, TanStack Query 5, Tailwind CSS 4 |
 | Tests | RSpec, Jest + React Testing Library, Playwright |
 
+## What it does
+
+- **Search:** text search across address, suburb and postcode; filters for price range, bedrooms and property type, with an option to include sold listings; sort by newest or price. Filters live in the URL, so any search can be shared.
+- **Infinite scroll:** cursor pagination with a virtualised list, so it stays smooth over thousands of listings.
+- **Watchlist:** save or remove any property in one click, with optimistic updates.
+- **Live updates:** price drops, offers and sales appear on screen as they happen (ActionCable). Watched properties also raise a notification.
+- **Advanced search:** listings within a radius of a suburb, and named saved searches.
+- **Accounts:** JWT authentication with short-lived access tokens and rotating refresh tokens.
+- **Robust API:** rate limiting, HTTP caching (ETag/304) and Redis caching.
+
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains every technology, design and performance choice against the challenge requirements. [`docs/evidence/`](docs/evidence/README.md) has a short recorded video per feature, plus the test reports.
+
 ## Repository layout
 
 ```text
@@ -261,6 +273,20 @@ To see it working, simulate a market:
 make market
 ```
 
+## Testing
+
+| Suite | Command | What |
+|---|---|---|
+| RSpec | `make api-test` | 139 examples, ~98% line coverage. Fails on any N+1 query (Prosopite) |
+| Jest + React Testing Library | `make web-test` | 71 tests, API mocked over the network with MSW |
+| Playwright | `make e2e` | 11 end-to-end tests against the real stack (needs `make deps`; Playwright starts the API, worker and web app) |
+| Evidence videos | `make evidence` | Re-records one MP4 per feature into `docs/evidence/` |
+| Query plans | `make perf` | `EXPLAIN ANALYZE` of each search on a 200,000-listing copy |
+
+`make api-ci` and `make web-ci` run every lint, security, type and test check for each side.
+
 ## Documentation
 
+- [Architecture](docs/ARCHITECTURE.md): stack and versions, API, schema and indexes, auth, real-time, caching, rate limiting, frontend structure and performance, and how each challenge requirement is met
+- [Test evidence](docs/evidence/README.md): a video per feature, test reports, query plans
 - [Issue log](docs/ISSUES.md): problems hit during the build and how each was fixed

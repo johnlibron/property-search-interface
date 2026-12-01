@@ -1,0 +1,496 @@
+  console.error
+    Error: Not implemented: window.scrollTo
+        at ignore-listed frames {
+      type: 'not implemented'
+    }
+
+      18 |     </QueryClientProvider>
+      19 |   );
+    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+         |                                  ^
+      21 | }
+      22 |
+
+      at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at node_modules/jsdom/lib/jsdom/browser/Window.js:960:7
+      at Object.scrollWithAdjustments [as scrollToFn] (node_modules/@tanstack/virtual-core/src/index.ts:327:3)
+      at Virtualizer._scrollToOffset (node_modules/@tanstack/virtual-core/src/index.ts:2942:18)
+      at Virtualizer._willUpdate (node_modules/@tanstack/virtual-core/src/index.ts:1343:12)
+      at node_modules/@tanstack/react-virtual/src/index.tsx:277:21
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13712:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15041:13)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15121:11)
+      at flushLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:19839:15)
+      at commitRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19605:36)
+      at completeRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19509:9)
+      at performWorkOnRoot (node_modules/react-dom/cjs/react-dom-client.development.js:18182:15)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-dom/cjs/react-dom-client.development.js:20665:7)
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderWithProviders (src/test/render.tsx:20:34)
+      at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:17:22)
+
+  console.error
+    Error: Not implemented: window.scrollTo
+        at ignore-listed frames {
+      type: 'not implemented'
+    }
+
+      18 |     </QueryClientProvider>
+      19 |   );
+    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+         |                                  ^
+      21 | }
+      22 |
+
+      at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at node_modules/jsdom/lib/jsdom/browser/Window.js:960:7
+      at Object.scrollWithAdjustments [as scrollToFn] (node_modules/@tanstack/virtual-core/src/index.ts:327:3)
+      at Virtualizer._scrollToOffset (node_modules/@tanstack/virtual-core/src/index.ts:2942:18)
+      at Virtualizer._willUpdate (node_modules/@tanstack/virtual-core/src/index.ts:1343:12)
+      at node_modules/@tanstack/react-virtual/src/index.tsx:277:21
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13712:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15041:13)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15121:11)
+      at flushLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:19839:15)
+      at commitRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19605:36)
+      at completeRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19509:9)
+      at performWorkOnRoot (node_modules/react-dom/cjs/react-dom-client.development.js:18182:15)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-dom/cjs/react-dom-client.development.js:20665:7)
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderWithProviders (src/test/render.tsx:20:34)
+      at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:29:22)
+
+  console.error
+    Error: Not implemented: window.scrollTo
+        at ignore-listed frames {
+      type: 'not implemented'
+    }
+
+      18 |     </QueryClientProvider>
+      19 |   );
+    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+         |                                  ^
+      21 | }
+      22 |
+
+      at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at node_modules/jsdom/lib/jsdom/browser/Window.js:960:7
+      at Object.scrollWithAdjustments [as scrollToFn] (node_modules/@tanstack/virtual-core/src/index.ts:327:3)
+      at Virtualizer._scrollToOffset (node_modules/@tanstack/virtual-core/src/index.ts:2942:18)
+      at Virtualizer._willUpdate (node_modules/@tanstack/virtual-core/src/index.ts:1343:12)
+      at node_modules/@tanstack/react-virtual/src/index.tsx:277:21
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13712:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15041:13)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15121:11)
+      at flushLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:19839:15)
+      at commitRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19605:36)
+      at completeRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19509:9)
+      at performWorkOnRoot (node_modules/react-dom/cjs/react-dom-client.development.js:18182:15)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-dom/cjs/react-dom-client.development.js:20665:7)
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderWithProviders (src/test/render.tsx:20:34)
+      at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:38:22)
+
+  console.error
+    Error: Not implemented: window.scrollTo
+        at ignore-listed frames {
+      type: 'not implemented'
+    }
+
+      18 |     </QueryClientProvider>
+      19 |   );
+    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+         |                                  ^
+      21 | }
+      22 |
+
+      at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at node_modules/jsdom/lib/jsdom/browser/Window.js:960:7
+      at Object.scrollWithAdjustments [as scrollToFn] (node_modules/@tanstack/virtual-core/src/index.ts:327:3)
+      at Virtualizer._scrollToOffset (node_modules/@tanstack/virtual-core/src/index.ts:2942:18)
+      at Virtualizer._willUpdate (node_modules/@tanstack/virtual-core/src/index.ts:1343:12)
+      at node_modules/@tanstack/react-virtual/src/index.tsx:277:21
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13712:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15041:13)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15121:11)
+      at flushLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:19839:15)
+      at commitRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19605:36)
+      at completeRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19509:9)
+      at performWorkOnRoot (node_modules/react-dom/cjs/react-dom-client.development.js:18182:15)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-dom/cjs/react-dom-client.development.js:20665:7)
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderWithProviders (src/test/render.tsx:20:34)
+      at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:51:22)
+
+  console.error
+    Error: Not implemented: window.scrollTo
+        at ignore-listed frames {
+      type: 'not implemented'
+    }
+
+      18 |     </QueryClientProvider>
+      19 |   );
+    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+         |                                  ^
+      21 | }
+      22 |
+
+      at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at node_modules/jsdom/lib/jsdom/browser/Window.js:960:7
+      at Object.scrollWithAdjustments [as scrollToFn] (node_modules/@tanstack/virtual-core/src/index.ts:327:3)
+      at Virtualizer._scrollToOffset (node_modules/@tanstack/virtual-core/src/index.ts:2942:18)
+      at Virtualizer._willUpdate (node_modules/@tanstack/virtual-core/src/index.ts:1343:12)
+      at node_modules/@tanstack/react-virtual/src/index.tsx:277:21
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13712:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15041:13)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15121:11)
+      at flushLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:19839:15)
+      at commitRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19605:36)
+      at completeRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19509:9)
+      at performWorkOnRoot (node_modules/react-dom/cjs/react-dom-client.development.js:18182:15)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-dom/cjs/react-dom-client.development.js:20665:7)
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderWithProviders (src/test/render.tsx:20:34)
+      at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:67:22)
+
+  console.error
+    Error: Not implemented: window.scrollTo
+        at ignore-listed frames {
+      type: 'not implemented'
+    }
+
+      18 |     </QueryClientProvider>
+      19 |   );
+    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+         |                                  ^
+      21 | }
+      22 |
+
+      at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at node_modules/jsdom/lib/jsdom/browser/Window.js:960:7
+      at Object.scrollWithAdjustments [as scrollToFn] (node_modules/@tanstack/virtual-core/src/index.ts:327:3)
+      at Virtualizer._scrollToOffset (node_modules/@tanstack/virtual-core/src/index.ts:2942:18)
+      at Virtualizer._willUpdate (node_modules/@tanstack/virtual-core/src/index.ts:1343:12)
+      at node_modules/@tanstack/react-virtual/src/index.tsx:277:21
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13712:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15041:13)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15121:11)
+      at flushLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:19839:15)
+      at commitRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19605:36)
+      at completeRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19509:9)
+      at performWorkOnRoot (node_modules/react-dom/cjs/react-dom-client.development.js:18182:15)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-dom/cjs/react-dom-client.development.js:20665:7)
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderWithProviders (src/test/render.tsx:20:34)
+      at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:84:22)
+
+  console.error
+    Error: Not implemented: window.scrollTo
+        at ignore-listed frames {
+      type: 'not implemented'
+    }
+
+      18 |     </QueryClientProvider>
+      19 |   );
+    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+         |                                  ^
+      21 | }
+      22 |
+
+      at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
+      at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
+      at node_modules/jsdom/lib/jsdom/browser/Window.js:960:7
+      at Object.scrollWithAdjustments [as scrollToFn] (node_modules/@tanstack/virtual-core/src/index.ts:327:3)
+      at Virtualizer._scrollToOffset (node_modules/@tanstack/virtual-core/src/index.ts:2942:18)
+      at Virtualizer._willUpdate (node_modules/@tanstack/virtual-core/src/index.ts:1343:12)
+      at node_modules/@tanstack/react-virtual/src/index.tsx:277:21
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13712:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15041:13)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15263:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15039:11)
+      at recursivelyTraverseLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16482:11)
+      at commitLayoutEffectOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:15121:11)
+      at flushLayoutEffects (node_modules/react-dom/cjs/react-dom-client.development.js:19839:15)
+      at commitRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19605:36)
+      at completeRoot (node_modules/react-dom/cjs/react-dom-client.development.js:19509:9)
+      at performWorkOnRoot (node_modules/react-dom/cjs/react-dom-client.development.js:18182:15)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-dom/cjs/react-dom-client.development.js:20665:7)
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderWithProviders (src/test/render.tsx:20:34)
+      at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:97:43)
+
+  console.error
+    An update to Probe inside a test was not wrapped in act(...).
+    
+    When testing, code that causes React state updates should be wrapped into act(...):
+    
+    act(() => {
+      /* fire events that update state */
+    });
+    /* assert on the output */
+    
+    This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+      39 |     set(next: SessionState) {
+      40 |       state = next;
+    > 41 |       listeners.forEach((listener) => listener());
+         |                                       ^
+      42 |     },
+      43 |     subscribe(listener: () => void) {
+      44 |       listeners.add(listener);
+
+      at node_modules/react-dom/cjs/react-dom-client.development.js:20466:19
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-dom/cjs/react-dom-client.development.js:20465:9)
+      at scheduleUpdateOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:17920:11)
+      at forceStoreRerender (node_modules/react-dom/cjs/react-dom-client.development.js:8644:24)
+      at node_modules/react-dom/cjs/react-dom-client.development.js:8629:11
+      at listener (src/features/auth/AuthProvider.tsx:41:39)
+          at Set.forEach (<anonymous>)
+      at Object.forEach [as set] (src/features/auth/AuthProvider.tsx:41:17)
+      at set (src/features/auth/AuthProvider.tsx:88:13)
+      at applySession (src/features/auth/AuthProvider.tsx:101:9)
+
+
+=============================== Coverage summary ===============================
+Statements   : 82.4% ( 2014/2444 )
+Branches     : 89.27% ( 416/466 )
+Functions    : 82.16% ( 129/157 )
+Lines        : 82.4% ( 2014/2444 )
+================================================================================
+---------------------------|---------|----------|---------|---------|-------------------
+File                       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+---------------------------|---------|----------|---------|---------|-------------------
+All files                  |    82.4 |    89.27 |   82.16 |    82.4 |                   
+ app                       |       0 |        0 |       0 |       0 |                   
+  error.tsx                |       0 |        0 |       0 |       0 | 1-8               
+  not-found.tsx            |       0 |        0 |       0 |       0 | 1-13              
+  page.tsx                 |       0 |        0 |       0 |       0 | 1-52              
+  providers.tsx            |       0 |        0 |       0 |       0 | 1-21              
+ app/login                 |       0 |        0 |       0 |       0 |                   
+  page.tsx                 |       0 |        0 |       0 |       0 | 1-15              
+ app/properties/[id]       |       0 |        0 |       0 |       0 |                   
+  page.tsx                 |       0 |        0 |       0 |       0 | 1-42              
+ app/register              |       0 |        0 |       0 |       0 |                   
+  page.tsx                 |       0 |        0 |       0 |       0 | 1-14              
+ app/watchlist             |       0 |        0 |       0 |       0 |                   
+  page.tsx                 |       0 |        0 |       0 |       0 | 1-20              
+ components/layout         |       0 |        0 |       0 |       0 |                   
+  SiteHeader.tsx           |       0 |        0 |       0 |       0 | 1-23              
+ components/ui             |     100 |     92.3 |     100 |     100 |                   
+  Button.tsx               |     100 |      100 |     100 |     100 |                   
+  EmptyState.tsx           |     100 |      100 |     100 |     100 |                   
+  ErrorState.tsx           |     100 |      100 |     100 |     100 |                   
+  Skeleton.tsx             |     100 |      100 |     100 |     100 |                   
+  Spinner.tsx              |     100 |       50 |     100 |     100 | 3                 
+  TextField.tsx            |     100 |      100 |     100 |     100 |                   
+ components/ui/toast       |     100 |    85.71 |   66.66 |     100 |                   
+  ToastProvider.tsx        |     100 |    85.71 |   66.66 |     100 | 61                
+ features/auth             |   79.93 |    90.62 |   83.33 |   79.93 |                   
+  AuthForm.tsx             |     100 |    96.42 |     100 |     100 | 20                
+  AuthProvider.tsx         |   97.56 |    89.28 |     100 |   97.56 | 138-141           
+  RequireAuth.tsx          |       0 |        0 |       0 |       0 | 1-27              
+  UserMenu.tsx             |       0 |        0 |       0 |       0 | 1-34              
+  safe-redirect.ts         |     100 |      100 |     100 |     100 |                   
+ features/realtime         |   97.66 |    89.85 |   94.44 |   97.66 |                   
+  ChangeBadge.tsx          |     100 |      100 |     100 |     100 |                   
+  LiveIndicator.tsx        |     100 |      100 |     100 |     100 |                   
+  RealtimeProvider.tsx     |     100 |    88.46 |    87.5 |     100 | 63,84-86          
+  apply-property-update.ts |     100 |     87.5 |     100 |     100 | 18,33             
+  describe-change.ts       |    92.3 |    85.71 |     100 |    92.3 | 25-26             
+  recent-changes.ts        |    90.9 |      100 |     100 |    90.9 | 21-24             
+ features/saved-searches   |     100 |      100 |   88.23 |     100 |                   
+  SavedSearchesPanel.tsx   |     100 |      100 |   77.77 |     100 |                   
+  queries.ts               |     100 |      100 |     100 |     100 |                   
+ features/search           |   82.37 |    89.52 |   81.57 |   82.37 |                   
+  PropertyArt.tsx          |     100 |      100 |     100 |     100 |                   
+  PropertyCard.tsx         |     100 |    85.71 |     100 |     100 | 55                
+  PropertyCardSkeleton.tsx |     100 |      100 |     100 |     100 |                   
+  PropertyDetailView.tsx   |       0 |        0 |       0 |       0 | 1-71              
+  PropertyResults.tsx      |   93.46 |    88.23 |   71.42 |   93.46 | 80-87,142-143     
+  SearchFilters.tsx        |   98.52 |    90.24 |      80 |   98.52 | 41-43             
+  SearchView.tsx           |       0 |        0 |       0 |       0 | 1-32              
+  queries.ts               |     100 |      100 |     100 |     100 |                   
+  useSearchFilters.ts      |     100 |      100 |     100 |     100 |                   
+ features/watchlist        |     100 |    94.59 |    92.3 |     100 |                   
+  WatchButton.tsx          |     100 |     90.9 |     100 |     100 | 18                
+  WatchlistView.tsx        |     100 |      100 |      50 |     100 |                   
+  queries.ts               |     100 |    94.73 |     100 |     100 | 61                
+ hooks                     |   88.23 |    72.72 |     100 |   88.23 |                   
+  useColumns.ts            |   83.33 |    57.14 |     100 |   83.33 | 12-15             
+  useDebouncedValue.ts     |     100 |      100 |     100 |     100 |                   
+ lib                       |   85.55 |    91.07 |   91.66 |   85.55 |                   
+  config.ts                |     100 |        0 |     100 |     100 | 6                 
+  format.ts                |     100 |     90.9 |     100 |     100 | 41                
+  query-client.ts          |       0 |        0 |       0 |       0 | 1-26              
+  search-params.ts         |     100 |    95.34 |     100 |     100 | 39,75             
+ lib/api                   |   98.47 |    92.95 |   83.33 |   98.47 |                   
+  auth.ts                  |     100 |      100 |      80 |     100 |                   
+  client.ts                |   96.82 |    90.74 |      80 |   96.82 | 17-18,125-126     
+  properties.ts            |   95.83 |      100 |   66.66 |   95.83 | 23                
+  saved-searches.ts        |     100 |      100 |     100 |     100 |                   
+  schemas.ts               |     100 |      100 |     100 |     100 |                   
+  watchlist.ts             |     100 |      100 |     100 |     100 |                   
+---------------------------|---------|----------|---------|---------|-------------------
+Test Suites: 16 passed, 16 total
+Tests:       71 passed, 71 total
+Snapshots:   0 total
+Time:        11.819 s
+Ran all test suites.

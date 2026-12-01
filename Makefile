@@ -5,7 +5,7 @@ SHELL := /bin/bash
 -include .env
 export
 
-.PHONY: help env deps up logs down reset api-setup api api-worker api-seed api-test api-lint api-ci market web-setup web web-test web-lint web-ci
+.PHONY: help env deps up logs down reset api-setup api api-worker api-seed api-test api-lint api-ci market perf web-setup web web-test web-lint web-ci e2e evidence
 
 help: ## List available tasks
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -40,6 +40,9 @@ api-worker: ## Run the Sidekiq worker (sends real-time updates)
 market: ## Simulate price changes and sales every INTERVAL seconds (default 5)
 	cd backend && bin/rails market:simulate
 
+perf: ## Benchmark search query plans on 200k listings (writes docs/evidence/query-plans.md)
+	cd backend && bin/rails perf:explain
+
 api-seed: ## Reload the 5,000 seed listings (safe to repeat)
 	cd backend && bin/rails db:seed
 
@@ -71,3 +74,13 @@ web-lint: ## Run ESLint and the TypeScript checker
 
 web-ci: web-lint web-test ## Every frontend check, plus a production build
 	cd frontend && npm run build
+
+# ---------- End-to-end (Playwright) ----------
+# Needs `make deps` and the seeded database. Playwright starts the API, the
+# worker and a production build of the web app (or reuses ones already running).
+
+e2e: ## Run the Playwright end-to-end tests (installs Chromium on first run)
+	cd frontend && npx playwright install chromium && npm run e2e
+
+evidence: ## Re-record the per-feature evidence videos into docs/evidence
+	cd frontend && npx playwright install chromium && npm run e2e:evidence
