@@ -16,3 +16,12 @@ it("writes filter changes to the URL without scrolling", () => {
   act(() => result.current.setFilters({ ...EMPTY_FILTERS, maxPrice: 900000 }));
   expect(router.replace).toHaveBeenCalledWith("/?max_price=900000", { scroll: false });
 });
+
+it("applies quick successive updates on top of each other, before the URL catches up", () => {
+  const { result } = renderHook(() => useSearchFilters());
+  act(() => {
+    result.current.setFilters((f) => ({ ...f, nearSuburbId: 4, radiusKm: 10 }));
+    result.current.setFilters((f) => ({ ...f, radiusKm: 5 }));
+  });
+  expect(router.replace).toHaveBeenLastCalledWith("/?near_suburb_id=4&radius_km=5", { scroll: false });
+});
