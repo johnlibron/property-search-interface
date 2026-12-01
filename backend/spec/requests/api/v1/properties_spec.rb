@@ -4,14 +4,16 @@ RSpec.describe "Properties API" do
   let(:suburb) { create(:suburb, name: "Richmond", state: "VIC", postcode: "3121") }
 
   describe "GET /api/v1/properties" do
-    before { create_list(:property, 5, suburb:) }
+    # Separate suburbs, so a missing eager load would issue different queries
+    # per row and Prosopite would flag it.
+    before { create_list(:property, 4) && create(:property, suburb:) }
 
     it "returns a page of listings with their suburb, without N+1 queries" do
       get "/api/v1/properties", params: { limit: 3 }
 
       expect(response).to have_http_status(:ok)
       expect(json["data"].size).to eq(3)
-      expect(json["data"].first["suburb"]).to include("name" => "Richmond", "state" => "VIC")
+      expect(json["data"].first["suburb"]).to include("name", "state", "postcode")
       expect(json["meta"]).to include("limit" => 3, "sort" => "newest", "total" => 5)
       expect(json["meta"]["next_cursor"]).to be_present
     end

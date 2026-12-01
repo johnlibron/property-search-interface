@@ -10,6 +10,11 @@ module Api
         include ActionController::Cookies
         include RefreshCookie
 
+        # Slow down password guessing: per IP, and per account across IPs.
+        limit_requests :login_ip, to: 10, only: :create
+        limit_requests :login_email, to: 5, by: -> { params[:email].to_s.strip.downcase }, only: :create
+        limit_requests :refresh, to: 30, only: :refresh
+
         def create
           user = User.find_by(email: params.require(:email).to_s.strip.downcase)
           unless user&.authenticate(params.require(:password).to_s)

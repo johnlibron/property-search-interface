@@ -87,6 +87,7 @@ The defaults work with `make deps`. Override them with environment variables:
 | `WEB_ORIGINS` | `http://localhost:3000` | Origins allowed by CORS (comma-separated) |
 | `SECRET_KEY_BASE` | generated in `tmp/` outside production | Signing secret; required in production |
 | `JWT_SECRET` | `SECRET_KEY_BASE` | Signs access tokens |
+| `RATE_LIMIT_SCALE` | `1` | Multiplies every rate limit |
 
 ## API
 
@@ -150,6 +151,21 @@ Requires a Bearer token. Items are addressed by property id, so adding or removi
 | `DELETE /watchlist_items/:property_id` | Stops watching: `204` whether or not it was watched |
 
 A watchlist holds up to 500 properties.
+
+### Rate limits
+
+Counted in Redis using Rails 8's built-in `rate_limit`. Over a limit the API returns `429` with a `rate_limited` error and a `Retry-After` header.
+
+| Scope | Limit |
+|---|---|
+| Any endpoint, per user (or per IP when signed out) | 300 / minute |
+| Login, per IP | 10 / minute |
+| Login, per email (across IPs) | 5 / minute |
+| Registration, per IP | 5 / 10 minutes |
+| Token refresh, per IP | 30 / minute |
+| Watchlist add/remove, per user | 60 / minute |
+
+`RATE_LIMIT_SCALE` multiplies every limit; the end-to-end tests set it high.
 
 ### Real-time updates (ActionCable)
 

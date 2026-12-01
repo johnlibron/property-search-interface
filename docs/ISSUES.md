@@ -79,3 +79,15 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
   - `null` bedrooms stay `null`, so a bedroom filter never matches land or commercial listings.
   - Rows are keyed on `source_id`, not address, so the repeated addresses import as separate listings.
   - Each row is validated on its own and the database count is checked against the file at the end. That way one bad row is skipped and reported instead of hiding the rest.
+
+## 11. N+1 detection reported false alarms and missed a real one
+
+- **Module:** rate limiting
+- **Symptom:** The rate-limit specs failed with `Prosopite::NPlusOneQueriesError` on login, and a spec that deliberately removed `includes(:suburb)` from search still passed.
+- **Cause:**
+  - **False alarms:** Prosopite scanned the whole spec example. An example that logs in six times runs the same user lookup six times, which looks like an N+1 even though each request is fine.
+  - **Missed N+1:** Prosopite ignores repeated queries that are byte-for-byte identical. The search spec's listings all shared one suburb, so the missing eager load produced identical queries.
+- **Fix:**
+  - Scanning now wraps each controller action (`spec/support/prosopite.rb`), so it judges one request at a time.
+  - The search spec gives each listing its own suburb.
+  - Removing the eager load now fails the spec, which was checked by doing exactly that.
