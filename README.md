@@ -124,6 +124,7 @@ All endpoints live under `/api/v1` and return JSON. Errors always have this shap
 | `statuses` | `sold` | Defaults to `active,under_offer` |
 | `states`, `suburb_id` | `VIC`, `12` | |
 | `sort` | `price_asc` | `newest` (default), `price_asc`, `price_desc` |
+| `near_suburb_id` or `near_lat` + `near_lng`, with `radius_km` | `12`, `5` | Within `radius_km` (1–100, default 10) of a suburb's centre or a point. Results then include `distance_km` |
 | `limit`, `cursor` | `20` | Up to 50 per page; pass `meta.next_cursor` to get the next page |
 
 ```json
@@ -151,6 +152,19 @@ Requires a Bearer token. Items are addressed by property id, so adding or removi
 | `DELETE /watchlist_items/:property_id` | Stops watching: `204` whether or not it was watched |
 
 A watchlist holds up to 500 properties.
+
+### Saved searches
+
+Requires a Bearer token. Saved filters use the same names as the search params, are checked the same way, and can be replayed against `GET /properties`.
+
+| Endpoint | Does |
+|---|---|
+| `GET /saved_searches` | The user's saved searches, newest first |
+| `POST /saved_searches` | `{ saved_search: { name, filters: { property_types: ["house"], min_bedrooms: 3 } } }` |
+| `PATCH /saved_searches/:id` | Rename or change filters |
+| `DELETE /saved_searches/:id` | Remove |
+
+Names are unique per user (ignoring case). Each user can save up to 50 searches.
 
 ### Rate limits
 

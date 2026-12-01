@@ -11,6 +11,9 @@ class PropertySearch
   DEFAULT_LIMIT = 20
   MAX_LIMIT = 50
   DEFAULT_STATUSES = %w[active under_offer].freeze
+  DEFAULT_RADIUS_KM = 10
+  MAX_RADIUS_KM = 100
+  LOCATION_PARAMS = %w[near_lat near_lng near_suburb_id radius_km].freeze
 
   # sort name => ordered [column, direction] pairs; id breaks ties so the cursor is unique
   SORTS = {
@@ -45,6 +48,7 @@ class PropertySearch
 
   def page
     scope = @cursor ? ordered.where(*cursor_condition) : ordered
+    scope = scope.select("properties.*", distance_select) if @filters["near"]
     rows = scope.limit(limit + 1).includes(:suburb).to_a
     has_more = rows.size > limit
     rows = rows.first(limit)
@@ -68,6 +72,7 @@ class PropertySearch
     parse_lists
     @filters["suburb_id"] = integer_param("suburb_id", min: 1) if @params["suburb_id"].present?
     parse_text
+    parse_location
     @sort = parse_sort
     @limit = @params["limit"].present? ? integer_param("limit", min: 1, max: MAX_LIMIT) : DEFAULT_LIMIT
     @cursor = decode_cursor(@params["cursor"]) if @params["cursor"].present?
@@ -106,6 +111,35 @@ class PropertySearch
     sort
   end
 
+  # "Within radius_km of a point": either near_lat + near_lng, or a suburb's centre.
+  def parse_location
+    return unless LOCATION_PARAMS.any? { @params[_1].present? }
+
+    radius = @params["radius_km"].present? ? integer_param("radius_km", min: 1, max: MAX_RADIUS_KM) : DEFAULT_RADIUS_KM
+    lat, lng =
+      if @params["near_suburb_id"].present?
+        suburb = Suburb.find_by(id: @params["near_suburb_id"])
+        @errors["near_suburb_id"] << "is not a known suburb" unless suburb
+        suburb && [ suburb.latitude.to_f, suburb.longitude.to_f ]
+      elsif @params["near_lat"].present? && @params["near_lng"].present?
+        [ float_param("near_lat", -90..90), float_param("near_lng", -180..180) ]
+      else
+        @errors["near_lat"] << "and near_lng (or near_suburb_id) are required for a location search"
+        nil
+      end
+
+    @filters["near"] = [ lat.round(5), lng.round(5), radius ] if lat && lng && radius
+  end
+
+  def float_param(name, range)
+    value = Float(@params[name].to_s)
+    @errors[name] << "must be between #{range.min} and #{range.max}" unless range.cover?(value)
+    value
+  rescue ArgumentError
+    @errors[name] << "must be a number"
+    nil
+  end
+
   def integer_param(name, min: nil, max: nil)
     value = Integer(@params[name].to_s, 10)
     @errors[name] << "must be at least #{min}" if min && value < min
@@ -127,11 +161,29 @@ class PropertySearch
         when "states" then scope.where(suburb_id: Suburb.where(state: value).select(:id))
         when "suburb_id" then scope.where(suburb_id: value)
         when "q" then scope.where("properties.address ILIKE ?", "%#{Property.sanitize_sql_like(value)}%")
+        when "near" then apply_near(scope, value.last)
         else scope
         end
       end
       scope
     end
+  end
+
+  # earth_box is a fast, index-backed (GiST) square around the point; the
+  # earth_distance check then trims its corners to an exact circle. The
+  # point expression matches index_properties_on_location exactly.
+  WITHIN_BOX_SQL = "earth_box(ll_to_earth(:lat, :lng), :meters) @> ll_to_earth(properties.latitude::float8, properties.longitude::float8)".freeze
+  DISTANCE_SQL = "earth_distance(ll_to_earth(:lat, :lng), ll_to_earth(properties.latitude::float8, properties.longitude::float8))".freeze
+
+  def apply_near(scope, radius_km)
+    lat, lng, = @filters.fetch("near")
+    binds = { lat:, lng:, meters: radius_km * 1000 }
+    scope.where(WITHIN_BOX_SQL, binds).where("#{DISTANCE_SQL} <= :meters", binds)
+  end
+
+  def distance_select
+    lat, lng, = @filters.fetch("near")
+    Property.sanitize_sql_array([ "#{DISTANCE_SQL} AS distance_m", { lat:, lng: } ])
   end
 
   def apply_range(scope, column, min, max)
