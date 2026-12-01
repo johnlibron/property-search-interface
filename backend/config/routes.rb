@@ -4,6 +4,14 @@ Rails.application.routes.draw do
 
   namespace :api, defaults: { format: :json } do
     namespace :v1 do
+      namespace :auth do
+        post "register", to: "registrations#create"
+        post "login", to: "sessions#create"
+        post "refresh", to: "sessions#refresh"
+        delete "logout", to: "sessions#destroy"
+      end
+
+      resource :me, only: :show, controller: "me"
     end
   end
 end

@@ -62,6 +62,8 @@ The API listens on <http://localhost:4000>, and `GET /up` returns 200 when it ha
 
 `make api-setup` also loads the seed data: 5,000 synthetic Australian listings across 26 suburbs, from `backend/db/seeds/property_sales_seed.json`. Suburb, postcode and council names are real; addresses and prices are invented. Re-run with `make api-seed` at any time; it updates in place rather than duplicating.
 
+Demo login (development only): `demo@example.com` / `password123`.
+
 | Task | Command |
 |---|---|
 | Specs | `make api-test` |
@@ -78,6 +80,28 @@ The defaults work with `make deps`. Override them with environment variables:
 | `REDIS_URL` | `redis://localhost:6380` | Cache (db 0), ActionCable (db 1), Sidekiq (db 2) |
 | `WEB_ORIGINS` | `http://localhost:3000` | Origins allowed by CORS (comma-separated) |
 | `SECRET_KEY_BASE` | generated in `tmp/` outside production | Signing secret; required in production |
+| `JWT_SECRET` | `SECRET_KEY_BASE` | Signs access tokens |
+
+## API
+
+All endpoints live under `/api/v1` and return JSON. Errors always have this shape:
+
+```json
+{ "error": { "code": "validation_failed", "message": "Email is invalid", "details": { "email": ["is invalid"] } } }
+```
+
+### Authentication (JWT)
+
+| Endpoint | Does |
+|---|---|
+| `POST /auth/register` | Creates an account (`{ user: { email, name, password } }`) and starts a session |
+| `POST /auth/login` | Starts a session (`{ email, password }`) |
+| `POST /auth/refresh` | Swaps the refresh cookie for a new access token and a new refresh cookie |
+| `DELETE /auth/logout` | Revokes the session and clears the cookie |
+| `GET /me` | Returns the signed-in user |
+
+- **Access token:** a JWT (HS256) that lasts 15 minutes. It comes back in the response body and is sent as `Authorization: Bearer <token>`.
+- **Refresh token:** a random value that lasts 30 days. It lives in an `httpOnly`, `SameSite=Strict` cookie that is only sent to `/api/v1/auth`. The database stores only its SHA-256 hash. Each refresh replaces it; if a replaced token is used again, every token from that login is revoked.
 
 ## Documentation
 

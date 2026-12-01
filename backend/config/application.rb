@@ -16,6 +16,8 @@ module Backend
     config.autoload_lib(ignore: %w[assets tasks])
 
     config.api_only = true
+    # API-only apps drop cookies; the auth endpoints need them for the refresh token.
+    config.middleware.use ActionDispatch::Cookies
     config.time_zone = "Australia/Melbourne"
 
     # Background jobs run on Sidekiq (Redis).

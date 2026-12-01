@@ -10,3 +10,12 @@ result = Importers::PropertySalesImporter.new(
 ).call
 
 puts "Suburbs: #{Suburb.count}, properties: #{result.imported}/#{result.total} (#{result.failures.size} skipped)"
+
+# Demo login for local use (documented in the README). Never created in production.
+unless Rails.env.production?
+  User.find_or_create_by!(email: "demo@example.com") do |user|
+    user.name = "Demo Buyer"
+    user.password = "password123"
+  end
+  puts "Demo login: demo@example.com / password123"
+end
