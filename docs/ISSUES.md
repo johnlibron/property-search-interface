@@ -91,3 +91,17 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
   - Scanning now wraps each controller action (`spec/support/prosopite.rb`), so it judges one request at a time.
   - The search spec gives each listing its own suburb.
   - Removing the eager load now fails the spec, which was checked by doing exactly that.
+
+## 12. Next.js keeps re-creating a generated file
+
+- **Module:** web scaffold
+- **Symptom:** `create-next-app` 16.4 created `frontend/AGENTS.md`, and `next dev` re-creates it whenever it's deleted, leaving an unexpected change in the working tree.
+- **Cause:** Next.js 16 generates and maintains this file by default.
+- **Fix:** Set `agentRules: false` in `next.config.ts`, which the Next.js docs list as the switch for this, and deleted the file. It's no longer generated for anyone working on the project.
+
+## 13. MSW 3 won't load under Jest
+
+- **Module:** web scaffold
+- **Symptom:** Every test file failed with `Must use import to load ES Module: node_modules/msw/lib/node/index.js`, then the same error for its dependencies.
+- **Cause:** MSW 3 and 17 packages it depends on ship ES modules only. Jest runs CommonJS, and `next/jest` skips compiling everything in `node_modules`.
+- **Fix:** `jest.config.mjs` lists those packages (found by walking MSW's dependency tree for `"type": "module"`) and replaces `next/jest`'s ignore pattern so SWC compiles them. The test environment is `jest-fixed-jsdom`, which restores Node's `fetch`, `Request` and streams that plain jsdom hides and MSW needs. MSW 3 also renamed `onUnhandledRequest` to `onUnhandledFrame`; the test server uses the new name, so a request with no handler fails the test.

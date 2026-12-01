@@ -1,0 +1,95 @@
+import type { QueryValue } from "@/lib/api/client";
+import { PROPERTY_TYPES, SORTS, STATUSES, type PropertyType, type Sort, type Status } from "@/lib/api/schemas";
+
+/**
+ * Search filters as the UI holds them. The URL and the API use the same
+ * snake_case keys (`?min_price=…&property_types=house,unit`), so a search URL
+ * is shareable, survives a reload and can be sent to the API unchanged.
+ */
+export type SearchFilters = {
+  q: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minBedrooms?: number;
+  minBathrooms?: number;
+  propertyTypes: PropertyType[];
+  statuses: Status[];
+  sort: Sort;
+  nearSuburbId?: number;
+  radiusKm?: number;
+};
+
+export const DEFAULT_SORT: Sort = "newest";
+export const RADIUS_OPTIONS = [2, 5, 10, 25, 50] as const;
+
+export const EMPTY_FILTERS: SearchFilters = { q: "", propertyTypes: [], statuses: [], sort: DEFAULT_SORT };
+
+type ParamSource = URLSearchParams | Record<string, string | string[] | undefined>;
+
+function read(source: ParamSource, key: string): string | undefined {
+  if (source instanceof URLSearchParams) return source.get(key) ?? undefined;
+  const value = source[key];
+  return Array.isArray(value) ? value.join(",") : value;
+}
+
+function positiveInt(value: string | undefined): number | undefined {
+  if (!value || !/^\d+$/.test(value)) return undefined;
+  const n = Number(value);
+  return Number.isSafeInteger(n) ? n : undefined;
+}
+
+function list<T extends string>(value: string | undefined, allowed: readonly T[]): T[] {
+  if (!value) return [];
+  const wanted = new Set(value.split(",").map((v) => v.trim()));
+  // Keep the canonical order so equal filters serialise identically.
+  return allowed.filter((v) => wanted.has(v));
+}
+
+/** Reads filters from a URL, quietly dropping anything invalid. */
+export function parseFilters(source: ParamSource): SearchFilters {
+  const sort = read(source, "sort");
+  return {
+    q: (read(source, "q") ?? "").trim().slice(0, 100),
+    minPrice: positiveInt(read(source, "min_price")),
+    maxPrice: positiveInt(read(source, "max_price")),
+    minBedrooms: positiveInt(read(source, "min_bedrooms")),
+    minBathrooms: positiveInt(read(source, "min_bathrooms")),
+    propertyTypes: list(read(source, "property_types"), PROPERTY_TYPES),
+    statuses: list(read(source, "statuses"), STATUSES),
+    sort: (SORTS as readonly string[]).includes(sort ?? "") ? (sort as Sort) : DEFAULT_SORT,
+    nearSuburbId: positiveInt(read(source, "near_suburb_id")),
+    radiusKm: positiveInt(read(source, "radius_km")),
+  };
+}
+
+/** API query params. Defaults are left out so equal searches share a cache entry. */
+export function toApiQuery(filters: SearchFilters): Record<string, QueryValue> {
+  const query: Record<string, QueryValue> = {
+    q: filters.q || undefined,
+    min_price: filters.minPrice,
+    max_price: filters.maxPrice,
+    min_bedrooms: filters.minBedrooms,
+    min_bathrooms: filters.minBathrooms,
+    property_types: filters.propertyTypes.length ? filters.propertyTypes : undefined,
+    statuses: filters.statuses.length ? filters.statuses : undefined,
+    sort: filters.sort === DEFAULT_SORT ? undefined : filters.sort,
+    near_suburb_id: filters.nearSuburbId,
+    radius_km: filters.nearSuburbId ? filters.radiusKm : undefined,
+  };
+  return Object.fromEntries(Object.entries(query).filter(([, v]) => v !== undefined));
+}
+
+/** The `?…` part of a search URL (empty string when no filters are set). */
+export function toSearchString(filters: SearchFilters): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(toApiQuery(filters))) {
+    params.set(key, Array.isArray(value) ? value.join(",") : String(value));
+  }
+  const s = params.toString();
+  return s ? `?${s}` : "";
+}
+
+/** How many filters differ from the defaults (for the "Filters (3)" badge). */
+export function activeFilterCount(filters: SearchFilters): number {
+  return Object.keys(toApiQuery(filters)).filter((key) => key !== "sort").length;
+}

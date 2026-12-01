@@ -1,0 +1,50 @@
+import type { PropertyType, Status } from "@/lib/api/schemas";
+
+const aud = new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: 0 });
+const audCompact = new Intl.NumberFormat("en-AU", {
+  style: "currency",
+  currency: "AUD",
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
+
+export const formatPrice = (value: number) => aud.format(value);
+export const formatPriceCompact = (value: number) => audCompact.format(value);
+
+export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
+  house: "House",
+  apartment: "Apartment",
+  townhouse: "Townhouse",
+  land: "Land",
+  acreage: "Acreage",
+  rural: "Rural",
+  retail: "Retail",
+  office: "Office",
+  industrial: "Industrial",
+};
+
+export const STATUS_LABELS: Record<Status, string> = {
+  active: "For sale",
+  under_offer: "Under offer",
+  sold: "Sold",
+};
+
+export const SORT_LABELS = {
+  newest: "Newest",
+  price_asc: "Price (low to high)",
+  price_desc: "Price (high to low)",
+} as const;
+
+/** "-$22,000 (2.0%)" for a price change event. */
+export function describePriceChange(from: number, to: number): string {
+  const diff = to - from;
+  const pct = from ? Math.abs((diff / from) * 100).toFixed(1) : "0";
+  return `${diff < 0 ? "-" : "+"}${aud.format(Math.abs(diff))} (${pct}%)`;
+}
+
+export function formatRelativeDays(iso: string, now: Date = new Date()): string {
+  const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "Listed today";
+  if (days === 1) return "Listed yesterday";
+  return `Listed ${days} days ago`;
+}
