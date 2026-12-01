@@ -60,6 +60,8 @@ make api
 
 The API listens on <http://localhost:4000>, and `GET /up` returns 200 when it has booted.
 
+`make api-setup` also loads the seed data: 5,000 synthetic Australian listings across 26 suburbs, from `backend/db/seeds/property_sales_seed.json`. Suburb, postcode and council names are real; addresses and prices are invented. Re-run with `make api-seed` at any time; it updates in place rather than duplicating.
+
 | Task | Command |
 |---|---|
 | Specs | `make api-test` |

@@ -7,6 +7,8 @@ gem "pg", "~> 1.7"
 gem "puma", ">= 7.0"
 gem "bootsnap", require: false
 gem "tzinfo-data", platforms: %i[ windows jruby ]
+# No longer a default gem since Ruby 3.4 (docs/ISSUES.md #9); used by the seed importer
+gem "csv", "~> 3.3"
 
 # API
 gem "rack-cors", "~> 3.0"
