@@ -1,24 +1,54 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { authApi } from "@/lib/api/auth";
 import { configureApiAuth } from "@/lib/api/client";
 import type { Session, User } from "@/lib/api/schemas";
 
 type Status = "loading" | "authenticated" | "anonymous";
+type SessionState = { status: Status; user: User | null; accessToken: string | null };
 
-type AuthContextValue = {
-  status: Status;
-  user: User | null;
-  /** Current access token, for the WebSocket handshake. */
-  accessToken: string | null;
+type Actions = {
   login: (email: string, password: string) => Promise<User>;
   register: (input: { name: string; email: string; password: string }) => Promise<User>;
   logout: () => Promise<void>;
 };
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+const INITIAL: SessionState = { status: "loading", user: null, accessToken: null };
+
+/**
+ * The session lives in a small external store rather than in context state.
+ *
+ * When a context value changes, React has to look for consumers inside every
+ * server-rendered Suspense boundary, including ones still waiting to hydrate,
+ * and it gives up on hydrating those and re-renders them on the client. The
+ * session check finishes while the search results are still streaming, so
+ * that threw the server-rendered results away (docs/ISSUES.md #20).
+ *
+ * With a store, the context value never changes. Mounted components subscribe
+ * through useSyncExternalStore and update on their own, while components that
+ * are still hydrating start from the server snapshot (loading) and catch up
+ * afterwards.
+ */
+function createSessionStore() {
+  let state = INITIAL;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => state,
+    set(next: SessionState) {
+      state = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+type SessionStore = ReturnType<typeof createSessionStore>;
+const AuthContext = createContext<{ store: SessionStore; actions: Actions } | null>(null);
 
 /** Renew this long before the access token expires. */
 const REFRESH_LEEWAY_MS = 60_000;
@@ -32,39 +62,36 @@ export const USER_QUERY_KEYS = [["watchlist"], ["saved-searches"]] as const;
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<Status>("loading");
-  const [user, setUser] = useState<User | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const tokenRef = useRef<string | null>(null);
+  const [store] = useState(createSessionStore);
   const refreshing = useRef<Promise<string | null> | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  // Only touches queries that hold data, so the first anonymous load doesn't
+  // notify every watch button for nothing.
   const clearUserData = useCallback(() => {
-    for (const queryKey of USER_QUERY_KEYS) queryClient.removeQueries({ queryKey });
+    for (const queryKey of USER_QUERY_KEYS) {
+      if (queryClient.getQueryData(queryKey) !== undefined) queryClient.removeQueries({ queryKey });
+    }
   }, [queryClient]);
 
   const endSession = useCallback(() => {
     clearTimeout(refreshTimer.current);
-    tokenRef.current = null;
-    setAccessToken(null);
-    setUser(null);
-    setStatus("anonymous");
+    store.set({ status: "anonymous", user: null, accessToken: null });
     clearUserData();
-  }, [clearUserData]);
+  }, [store, clearUserData]);
 
-  // Declared before applySession so the timer can call it; assigned below.
+  // Lets the renewal timer call the latest refresh(); set in an effect below.
   const refreshRef = useRef<() => Promise<string | null>>(async () => null);
 
-  const applySession = useCallback((session: Session) => {
-    tokenRef.current = session.access_token;
-    setAccessToken(session.access_token);
-    setUser(session.user);
-    setStatus("authenticated");
-
-    clearTimeout(refreshTimer.current);
-    const delay = Math.max(session.expires_in * 1000 - REFRESH_LEEWAY_MS, 5_000);
-    refreshTimer.current = setTimeout(() => void refreshRef.current(), delay);
-  }, []);
+  const applySession = useCallback(
+    (session: Session) => {
+      store.set({ status: "authenticated", user: session.user, accessToken: session.access_token });
+      clearTimeout(refreshTimer.current);
+      const delay = Math.max(session.expires_in * 1000 - REFRESH_LEEWAY_MS, 5_000);
+      refreshTimer.current = setTimeout(() => void refreshRef.current(), delay);
+    },
+    [store],
+  );
 
   /** One refresh at a time: concurrent callers share the same request. */
   const refresh = useCallback(() => {
@@ -86,8 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     refreshRef.current = refresh;
-    configureApiAuth({ getToken: () => tokenRef.current, refresh });
-  }, [refresh]);
+    configureApiAuth({ getToken: () => store.get().accessToken, refresh });
+  }, [refresh, store]);
 
   // Restore the session from the refresh cookie on first load.
   useEffect(() => {
@@ -123,16 +150,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [endSession]);
 
-  const value = useMemo(
-    () => ({ status, user, accessToken, login, register, logout }),
-    [status, user, accessToken, login, register, logout],
-  );
+  // Stable for the life of the app: only subscribers re-render on session changes.
+  const value = useMemo(() => ({ store, actions: { login, register, logout } }), [store, login, register, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(): SessionState & Actions {
   const context = useContext(AuthContext);
   if (!context) throw new Error("useAuth must be used inside <AuthProvider>");
-  return context;
+  const session = useSyncExternalStore(context.store.subscribe, context.store.get, () => INITIAL);
+  return { ...session, ...context.actions };
 }

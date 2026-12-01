@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import type { Consumer } from "@rails/actioncable";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { cableMessageSchema } from "@/lib/api/schemas";
@@ -13,7 +13,22 @@ import { recordChange } from "./recent-changes";
 
 export type ConnectionState = "connecting" | "live" | "offline";
 
-const ConnectionContext = createContext<ConnectionState>("connecting");
+// Connection state lives in a tiny module-level store, not context: a changing
+// context value would force server-rendered content that's still hydrating to
+// re-render on the client (docs/ISSUES.md #20). Only LiveIndicator subscribes.
+let connectionState: ConnectionState = "connecting";
+const connectionListeners = new Set<() => void>();
+
+function setConnection(next: ConnectionState) {
+  if (next === connectionState) return;
+  connectionState = next;
+  connectionListeners.forEach((listener) => listener());
+}
+
+function subscribeConnection(listener: () => void) {
+  connectionListeners.add(listener);
+  return () => connectionListeners.delete(listener);
+}
 
 /**
  * One ActionCable connection for the app.
@@ -30,7 +45,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { status, user, accessToken } = useAuth();
-  const [connection, setConnection] = useState<ConnectionState>("connecting");
 
   const tokenRef = useRef(accessToken);
   useEffect(() => {
@@ -85,9 +99,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     };
   }, [status, userId, queryClient, toast]);
 
-  return <ConnectionContext.Provider value={connection}>{children}</ConnectionContext.Provider>;
+  return children;
 }
 
 export function useConnectionState() {
-  return useContext(ConnectionContext);
+  return useSyncExternalStore(subscribeConnection, () => connectionState, () => "connecting" as const);
 }
