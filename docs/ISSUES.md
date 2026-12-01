@@ -145,3 +145,50 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** In the Docker stack, login returned 200 with an access token but no `Set-Cookie` header, so the session was lost on reload.
 - **Cause:** The cookie was marked `secure: Rails.env.production?`, and the local stack runs production over plain HTTP. Rails quietly skips writing a `Secure` cookie on a non-HTTPS request, except in development.
 - **Fix:** `secure: request.ssl?`. Behind a TLS load balancer `config.assume_ssl` makes that true, so real deployments still get a `Secure` cookie; plain-HTTP local runs get a normal one. Two request specs cover both cases.
+
+## 19. Playwright waited forever for Sidekiq
+
+- **Module:** E2E tests
+- **Symptom:** `npx playwright test` failed with `Timed out waiting 120000ms from config.webServer` after the worker had clearly started.
+- **Cause:** The worker entry waited for `Starting processing` on stdout. Sidekiq 8 no longer logs that line; its last startup line is its job-fetching Redis pool connecting (`pool_name: "default"`).
+- **Fix:** The worker's `wait.stdout` matches `pool_name: "default"`.
+
+## 20. Server-rendered search results were thrown away and re-rendered
+
+- **Module:** E2E tests (bug in web auth / real-time)
+- **Symptom:** Playwright found every search control twice. The duplicates had different React ids: the server-rendered one (`_R_b5fjb_`) sat in a hidden streaming container, and a second, client-rendered one (`_r_0_`) replaced it about half a second later. Users only ever saw the loading skeleton, never the server HTML.
+- **Investigation:**
+  - The HTML stream was normal (`$RC` swap script present, no client-render bailouts), and there were no hydration warnings, even in development.
+  - Bisecting on the dev server: disabling the session restore kept the server ids; disabling real-time didn't. Removing every session-dependent component from the results still didn't help, but skipping the session state update did.
+- **Cause:**
+  - The session check (`POST /auth/refresh`) finishes while the results are still streaming. Changing `AuthProvider`'s context value makes React propagate the change into every Suspense boundary.
+  - React can't look inside a server-rendered boundary that hasn't hydrated yet, so it gives up on hydrating it and renders it from scratch on the client. Wrapping the update in `startTransition` didn't prevent this.
+  - `RealtimeProvider`'s connection state had the same pattern.
+- **Fix:**
+  - The session lives in a small external store, and the context value never changes. `useAuth()` reads it with `useSyncExternalStore`, so only mounted subscribers update. Components that are still hydrating use the server snapshot ("loading") and catch up afterwards.
+  - The socket's connection state uses the same approach.
+  - Clearing user data now skips queries that hold nothing, so the first anonymous load doesn't notify every watch button.
+  - Checked in the production build: the search box keeps its server id both signed out and signed in.
+
+## 21. Quick filter changes overwrote each other, and checkboxes lagged
+
+- **Module:** E2E tests (bug in web search)
+- **Symptom:** Picking a suburb and then a radius in quick succession produced `radius_km=10` instead of 5. Playwright's `check()` reported "Clicking the checkbox did not change its state".
+- **Cause:** The filter controls showed the filters parsed from the URL, and each change was merged into those props. `router.replace` runs as a transition, so until it finished, a second change was based on stale filters, and a ticked checkbox snapped back to the old URL state.
+- **Fix:**
+  - `useSearchFilters` returns optimistic filters (React 19 `useOptimistic` inside the navigation transition), so controls and the results query reflect a change straight away.
+  - Updates are functions applied to the latest filters written, so successive changes stack.
+  - A unit test sets a suburb and a radius in the same tick.
+
+## 22. Test locators matched hidden copies of the page
+
+- **Module:** E2E tests
+- **Symptom:** After #20 was fixed, a few assertions still matched two elements: `getByRole("alert")` and `getByText(address)` on the watchlist page.
+- **Cause:**
+  - Next.js adds a hidden route announcer with `role="alert"`.
+  - With Cache Components, Next.js keeps recently visited routes mounted but hidden (`<Activity>`), so the search page's cards were still in the DOM on `/watchlist`.
+  - Playwright's text locators match hidden elements.
+- **Fix:**
+  - Error assertions are scoped to `<main>`.
+  - Listing assertions use role queries (`getByRole("link", { name })`), which ignore hidden elements, the same way a screen reader would.
+  - The login tests also wait for React's post-submit form reset before typing the next password.

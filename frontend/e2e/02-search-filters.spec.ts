@@ -1,0 +1,50 @@
+import { beat, expect, test } from "./fixtures";
+
+const prices = async (page: import("@playwright/test").Page) =>
+  (await page.getByTestId("price").allTextContents()).map((t) => Number(t.replace(/[^\d]/g, "")));
+
+test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
+  await page.goto("/");
+  const total = page.getByRole("region", { name: "Search results" }).locator("p").first();
+  await expect(total).toContainText("properties");
+  const allCount = await total.innerText();
+  await beat(page);
+
+  await page.getByLabel("Address, suburb or postcode").pressSequentially("Box Hill", { delay: 60 });
+  await expect(page).toHaveURL(/q=Box\+Hill/);
+  await expect(total).not.toHaveText(allCount);
+  for (const address of await page.locator("article h3").allTextContents()) expect(address).toContain("Box Hill");
+  await beat(page);
+
+  await page.getByLabel("Minimum price").selectOption("500000");
+  await page.getByLabel("Maximum price").selectOption("1500000");
+  await expect(page).toHaveURL(/min_price=500000/);
+  await expect(page).toHaveURL(/max_price=1500000/);
+  await beat(page);
+
+  await page.getByLabel("Bedrooms").selectOption("3");
+  await page.getByLabel(/^House/).check();
+  await expect(page).toHaveURL(/min_bedrooms=3/);
+  await expect(page).toHaveURL(/property_types=house/);
+  await beat(page);
+
+  await page.getByLabel("Sort by").selectOption("price_asc");
+  await expect(page).toHaveURL(/sort=price_asc/);
+  await expect(page.locator('section[aria-busy="true"]')).toHaveCount(0);
+
+  const shown = await prices(page);
+  expect(shown.length).toBeGreaterThan(0);
+  expect(shown.every((p) => p >= 500_000 && p <= 1_500_000)).toBe(true);
+  expect(shown).toEqual([...shown].sort((a, b) => a - b));
+  for (const facts of await page.locator("article h3 + p").allTextContents()) expect(Number(facts.match(/(\d+) bed/)?.[1])).toBeGreaterThanOrEqual(3);
+  await beat(page, 1500);
+
+  // The URL is the search: reloading keeps every filter.
+  await page.reload();
+  await expect(page.getByLabel("Bedrooms")).toHaveValue("3");
+  await expect(page.getByLabel(/^House/)).toBeChecked();
+
+  await page.getByRole("button", { name: /Clear filters/ }).first().click();
+  await expect(total).toHaveText(allCount);
+  await beat(page);
+});
