@@ -60,3 +60,22 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** The first request spec failed with `KeyError: key not found: "REDIS_URL"` from `config/cable.yml`.
 - **Cause:** Rails evaluates the ERB for every environment in `cable.yml`, not only the current one, so the production block's `ENV.fetch("REDIS_URL")` raised in test.
 - **Fix:** All Redis URLs now come from one setting, `config.x.redis_url` in `config/application.rb`. It reads `REDIS_URL` and falls back to the Docker Compose Redis, so no environment's ERB raises. Cache, ActionCable and Sidekiq use logical databases 0, 1 and 2 on that server.
+
+## 9. `csv` isn't loadable on Ruby 4
+
+- **Module:** schema and seed
+- **Symptom:** `bin/rails db:seed` aborted with `LoadError: cannot load such file -- csv`.
+- **Cause:** Since Ruby 3.4, `csv` is a bundled gem rather than a default gem, so under Bundler it has to be listed in the Gemfile.
+- **Fix:** Added `gem "csv", "~> 3.3"` to the Gemfile.
+
+## 10. The seed file is sales history, not listings
+
+- **Module:** schema and seed
+- **Symptom:** `property_sales_seed.json` describes past sales. It has no coordinates, no listing status, sale dates going back to 2021, `null` bedrooms on 1,267 land and commercial records, and 5 repeated addresses.
+- **Cause:** The file was generated as comparable-sales test data, so it carries none of the listing fields this app needs.
+- **Fix:** `Importers::PropertySalesImporter` turns each sale into a listing:
+  - Coordinates are the suburb's centre (`db/seeds/suburbs.csv`) plus a small offset seeded by the record id.
+  - Status and listing date are derived from the record id: about 70% active, 12% under offer and 18% sold, all listed in the last 120 days.
+  - `null` bedrooms stay `null`, so a bedroom filter never matches land or commercial listings.
+  - Rows are keyed on `source_id`, not address, so the repeated addresses import as separate listings.
+  - Each row is validated on its own and the database count is checked against the file at the end. That way one bad row is skipped and reported instead of hiding the rest.
