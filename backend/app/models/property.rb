@@ -1,4 +1,6 @@
 class Property < ApplicationRecord
+  include TracksMarketChanges
+
   PROPERTY_TYPES = %w[house apartment townhouse land acreage rural retail office industrial].freeze
   DIVISIONS = %w[residential commercial rural].freeze
 

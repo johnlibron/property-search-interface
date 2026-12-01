@@ -5,7 +5,7 @@ SHELL := /bin/bash
 -include .env
 export
 
-.PHONY: help env deps down reset api-setup api api-seed api-test api-lint api-ci
+.PHONY: help env deps down reset api-setup api api-worker api-seed api-test api-lint api-ci market
 
 help: ## List available tasks
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -26,6 +26,12 @@ reset: ## Stop containers and delete their data volumes
 
 api-setup: deps ## Install gems, create the database and load the seed data
 	cd backend && bundle install && bin/rails db:prepare
+
+api-worker: ## Run the Sidekiq worker (sends real-time updates)
+	cd backend && bundle exec sidekiq -C config/sidekiq.yml
+
+market: ## Simulate price changes and sales every INTERVAL seconds (default 5)
+	cd backend && bin/rails market:simulate
 
 api-seed: ## Reload the 5,000 seed listings (safe to repeat)
 	cd backend && bin/rails db:seed

@@ -58,6 +58,12 @@ make api-setup
 make api
 ```
 
+In a second terminal, start the background worker that sends real-time updates:
+
+```bash
+make api-worker
+```
+
 The API listens on <http://localhost:4000>, and `GET /up` returns 200 when it has booted.
 
 `make api-setup` also loads the seed data: 5,000 synthetic Australian listings across 26 suburbs, from `backend/db/seeds/property_sales_seed.json`. Suburb, postcode and council names are real; addresses and prices are invented. Re-run with `make api-seed` at any time; it updates in place rather than duplicating.
@@ -144,6 +150,29 @@ Requires a Bearer token. Items are addressed by property id, so adding or removi
 | `DELETE /watchlist_items/:property_id` | Stops watching: `204` whether or not it was watched |
 
 A watchlist holds up to 500 properties.
+
+### Real-time updates (ActionCable)
+
+Connect to `ws://localhost:4000/cable?token=<access token>`. The token is optional; without it only the public channel works.
+
+| Channel | Who | Receives |
+|---|---|---|
+| `PropertyUpdatesChannel` | Anyone | `property.changed` for every price or status change |
+| `WatchlistChannel` | Signed-in users | `watchlist.changed` when a property on your watchlist changes |
+
+```json
+{ "type": "watchlist.changed",
+  "property": { "id": 36, "price": 1075000, "status": "active" },
+  "changes": [ { "kind": "price_changed", "from_value": "1097000", "to_value": "1075000" } ] }
+```
+
+Each change is saved as a `PropertyEvent` in the same transaction as the update. A Sidekiq job broadcasts it once the transaction commits, so a rolled-back change is never announced.
+
+To see it working, simulate a market:
+
+```bash
+make market
+```
 
 ## Documentation
 

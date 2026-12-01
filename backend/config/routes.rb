@@ -20,4 +20,11 @@ Rails.application.routes.draw do
       end
     end
   end
+
+  # Development and test only: trigger a market change (used by the demo and E2E tests).
+  if Rails.env.local?
+    namespace :dev do
+      post "market/tick", to: "market#tick"
+    end
+  end
 end
