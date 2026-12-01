@@ -24,12 +24,13 @@ export const RADIUS_OPTIONS = [2, 5, 10, 25, 50] as const;
 
 export const EMPTY_FILTERS: SearchFilters = { q: "", propertyTypes: [], statuses: [], sort: DEFAULT_SORT };
 
-type ParamSource = URLSearchParams | Record<string, string | string[] | undefined>;
+type ParamSource = URLSearchParams | Record<string, string | number | string[] | undefined>;
 
 function read(source: ParamSource, key: string): string | undefined {
   if (source instanceof URLSearchParams) return source.get(key) ?? undefined;
   const value = source[key];
-  return Array.isArray(value) ? value.join(",") : value;
+  if (value === undefined) return undefined;
+  return Array.isArray(value) ? value.join(",") : String(value);
 }
 
 function positiveInt(value: string | undefined): number | undefined {

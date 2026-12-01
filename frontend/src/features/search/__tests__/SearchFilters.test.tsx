@@ -69,3 +69,16 @@ it("clears filters but keeps the sort", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Clear filters (2)" }));
   expect(onChange).toHaveBeenLastCalledWith({ ...EMPTY_FILTERS, sort: "price_desc" });
 });
+
+it("searches near a suburb with a default 10 km radius, then a chosen one", async () => {
+  const { onChange, rerender } = setup();
+  await screen.findByRole("option", { name: "Richmond VIC" });
+  expect(screen.getByLabelText("Search radius")).toBeDisabled();
+
+  await userEvent.selectOptions(screen.getByLabelText("Near suburb"), "Richmond VIC");
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ nearSuburbId: 1, radiusKm: 10 }));
+
+  rerender(<SearchFilters filters={{ ...EMPTY_FILTERS, nearSuburbId: 1, radiusKm: 10 }} onChange={onChange} />);
+  await userEvent.selectOptions(screen.getByLabelText("Search radius"), "5 km");
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ nearSuburbId: 1, radiusKm: 5 }));
+});
