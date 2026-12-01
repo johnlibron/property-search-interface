@@ -38,7 +38,7 @@ All versions are the newest stable releases as of December 2026, checked togethe
 | Auth | `has_secure_password` (bcrypt) + `jwt` 3.3 | JWT was asked for. Refresh tokens are random values stored only as SHA-256 digests |
 | Web framework | Next.js 16.4 (App Router, Cache Components), React 19.3 | Next.js fits the target job description. Server prefetching puts the first page in the HTML, and Partial Prerendering serves the static shell instantly |
 | Language | TypeScript 6.0 | 7.0 is out, but lint tooling doesn't support it yet ([#1](ISSUES.md)) |
-| Data fetching / state | TanStack Query 5 + React Context | Server data (search pages, watchlist, saved searches) lives in TanStack Query's cache. Context holds the session and the socket state only |
+| Data fetching / state | TanStack Query 5 + small external stores | Server data (search pages, watchlist, saved searches) lives in TanStack Query's cache. The session and the socket state live in small stores read with `useSyncExternalStore` |
 | Virtualisation | TanStack Virtual 3 | Infinite scroll over thousands of listings with about 20 cards in the DOM |
 | Validation | Zod 4 | API responses and WebSocket messages are checked where they enter the app |
 | Styling | Tailwind CSS 4 | Utility classes keep components self-contained; no CSS-in-JS runtime |
@@ -87,7 +87,7 @@ properties ──1:n── property_events               refresh_tokens  watchli
 
 ### Indexes
 
-Each index matches a filter or sort the API actually runs ([`create_properties` migration](../backend/db/migrate/20261201100200_create_properties.rb)):
+Each index matches a filter or sort the API actually runs ([`create_properties`](../backend/db/migrate/20261201100200_create_properties.rb) and [`use_partial_indexes_for_search_sorts`](../backend/db/migrate/20261201140000_use_partial_indexes_for_search_sorts.rb) migrations):
 
 | Index | Serves |
 |---|---|
@@ -183,7 +183,7 @@ Uses Rails 8's built-in `rate_limit`, counted in Redis, and returns `429` with `
 src/
   app/                 Routes (App Router): search, property detail, watchlist, login, register
   features/            Code grouped by feature (components, hooks, query options, tests together)
-    auth/              AuthProvider (session context), AuthForm, UserMenu, RequireAuth
+    auth/              AuthProvider (session store), AuthForm, UserMenu, RequireAuth
     search/            SearchView, SearchFilters, PropertyResults (virtualised), PropertyCard, queries
     watchlist/         WatchButton, WatchlistView, optimistic mutations
     saved-searches/    SavedSearchesPanel
@@ -200,8 +200,8 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
 |---|---|---|
 | Search filters | The URL (`?min_price=…&property_types=house`) | Shareable, survives reloads, works with back/forward, and a saved search is just a URL. URL and API use the same keys |
 | Server data | TanStack Query | Caching, deduplication, retries (not for 4xx), infinite queries, optimistic updates |
-| Session | `AuthProvider` context | Status, user and token; memoised value and stable callbacks |
-| Socket state | `RealtimeProvider` context | One value: connecting / live / offline |
+| Session | An external store, provided once by `AuthProvider` | Status, user and token. The context value (the store and the actions) never changes; components subscribe with `useSyncExternalStore`, so a sign-in doesn't re-render the whole tree or break streaming Suspense boundaries ([#20](ISSUES.md)) |
+| Socket state | A module-level store in `RealtimeProvider` | One value: connecting / live / offline. Only `LiveIndicator` subscribes (`useSyncExternalStore`) |
 | Toasts | `ToastProvider` | Consumers get only a stable `push` function |
 | Recently changed listings | A tiny external store (`useSyncExternalStore`) | Each card subscribes to its own id |
 
