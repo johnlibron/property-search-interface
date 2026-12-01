@@ -12,7 +12,7 @@ module RefreshCookie
       value: session.refresh_token,
       expires: session.refresh_expires_at,
       httponly: true,
-      secure: Rails.env.production?,
+      secure: request.ssl?, # true behind TLS (config.assume_ssl); Rails drops Secure cookies on plain HTTP
       same_site: :strict,
       path: COOKIE_PATH
     }

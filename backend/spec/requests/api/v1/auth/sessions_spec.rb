@@ -91,3 +91,18 @@ RSpec.describe "Auth sessions" do
     end
   end
 end
+
+RSpec.describe "Refresh cookie security flag" do
+  before { create(:user, email: "buyer@example.com", password: "password123") }
+
+  it "is Secure on HTTPS requests" do
+    https!
+    post "/api/v1/auth/login", params: { email: "buyer@example.com", password: "password123" }, as: :json
+    expect(response.headers["Set-Cookie"]).to include("secure")
+  end
+
+  it "is still set (without Secure) on plain HTTP, e.g. the local Docker stack" do
+    post "/api/v1/auth/login", params: { email: "buyer@example.com", password: "password123" }, as: :json
+    expect(response.headers["Set-Cookie"]).to include("refresh_token=").and(satisfy { !_1.include?("secure") })
+  end
+end
