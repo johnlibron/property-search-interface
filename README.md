@@ -42,6 +42,41 @@ The ports avoid clashing with a Postgres or Redis already running on your machin
 
 Run `make help` to see every task.
 
+### Run the API
+
+Needs Ruby 4.0.10. With rbenv, update its version list first if `4.0.10` isn't offered:
+
+```bash
+brew upgrade ruby-build && rbenv install 4.0.10
+```
+
+```bash
+make api-setup
+```
+
+```bash
+make api
+```
+
+The API listens on <http://localhost:4000>, and `GET /up` returns 200 when it has booted.
+
+| Task | Command |
+|---|---|
+| Specs | `make api-test` |
+| Lint and security scan | `make api-lint` |
+| Every backend check (what CI would run) | `make api-ci` |
+
+### Configuration
+
+The defaults work with `make deps`. Override them with environment variables:
+
+| Variable | Default | Used for |
+|---|---|---|
+| `DATABASE_URL` / `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | `localhost:5433`, `postgres`/`postgres` | PostgreSQL |
+| `REDIS_URL` | `redis://localhost:6380` | Cache (db 0), ActionCable (db 1), Sidekiq (db 2) |
+| `WEB_ORIGINS` | `http://localhost:3000` | Origins allowed by CORS (comma-separated) |
+| `SECRET_KEY_BASE` | generated in `tmp/` outside production | Signing secret; required in production |
+
 ## Documentation
 
 - [Issue log](docs/ISSUES.md): problems hit during the build and how each was fixed

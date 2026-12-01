@@ -1,0 +1,23 @@
+# Connection defaults match docker-compose.yml (Postgres on host port 5433).
+# Override with DATABASE_URL, or the DB_* variables below.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT") { ENV.fetch("POSTGRES_PORT", 5433) } %>
+  username: <%= ENV.fetch("DB_USER", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "postgres") %>
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5).to_i + 5 %>
+
+development:
+  <<: *default
+  database: property_search_development
+
+test:
+  <<: *default
+  database: property_search_test
+
+production:
+  <<: *default
+  database: property_search_production
+  url: <%= ENV["DATABASE_URL"] %>

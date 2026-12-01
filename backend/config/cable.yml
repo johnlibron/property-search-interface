@@ -1,0 +1,12 @@
+development:
+  adapter: redis
+  url: <%= Rails.application.config.x.redis_url %>/1
+  channel_prefix: property_search_development
+
+test:
+  adapter: test
+
+production:
+  adapter: redis
+  url: <%= Rails.application.config.x.redis_url %>/1
+  channel_prefix: property_search_production
