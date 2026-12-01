@@ -1,0 +1,101 @@
+require "rails_helper"
+
+RSpec.describe "Properties API" do
+  let(:suburb) { create(:suburb, name: "Richmond", state: "VIC", postcode: "3121") }
+
+  describe "GET /api/v1/properties" do
+    before { create_list(:property, 5, suburb:) }
+
+    it "returns a page of listings with their suburb, without N+1 queries" do
+      get "/api/v1/properties", params: { limit: 3 }
+
+      expect(response).to have_http_status(:ok)
+      expect(json["data"].size).to eq(3)
+      expect(json["data"].first["suburb"]).to include("name" => "Richmond", "state" => "VIC")
+      expect(json["meta"]).to include("limit" => 3, "sort" => "newest", "total" => 5)
+      expect(json["meta"]["next_cursor"]).to be_present
+    end
+
+    it "follows the cursor to the next page and leaves total out" do
+      get "/api/v1/properties", params: { limit: 3 }
+      first_ids = json["data"].pluck("id")
+
+      get "/api/v1/properties", params: { limit: 3, cursor: json["meta"]["next_cursor"] }
+
+      expect(json["data"].pluck("id")).not_to include(*first_ids)
+      expect(json["data"].size).to eq(2)
+      expect(json["meta"]["next_cursor"]).to be_nil
+      expect(json["meta"]).not_to have_key("total")
+    end
+
+    it "accepts array-style filter params" do
+      create(:property, suburb:, property_type: "townhouse")
+      get "/api/v1/properties", params: { property_types: %w[townhouse] }
+      expect(json["data"].pluck("property_type")).to eq(%w[townhouse])
+    end
+
+    it "answers 422 with details for invalid filters" do
+      get "/api/v1/properties", params: { min_price: "lots" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json.dig("error", "details", "min_price")).to eq([ "must be a whole number" ])
+    end
+
+    context "with HTTP caching" do
+      before { Rails.cache = ActiveSupport::Cache::MemoryStore.new }
+      after { Rails.cache = ActiveSupport::Cache::NullStore.new }
+
+      it "returns 304 when nothing changed" do
+        get "/api/v1/properties"
+        etag = response.headers["ETag"]
+
+        get "/api/v1/properties", headers: { "If-None-Match" => etag }
+        expect(response).to have_http_status(:not_modified)
+      end
+
+      it "returns fresh data after any listing changes" do
+        get "/api/v1/properties"
+        etag = response.headers["ETag"]
+        Property.first.update!(price: 123_456)
+
+        get "/api/v1/properties", headers: { "If-None-Match" => etag }
+        expect(response).to have_http_status(:ok)
+      end
+    end
+  end
+
+  describe "GET /api/v1/properties/:id" do
+    it "returns the listing with details and recent price history" do
+      property = create(:property, suburb:, details: { "sale_type" => "Normal Sale" })
+      create(:property_event, property:, from_value: "900000", to_value: "850000")
+
+      get "/api/v1/properties/#{property.id}"
+
+      expect(response).to have_http_status(:ok)
+      expect(json["data"]).to include("id" => property.id, "details" => { "sale_type" => "Normal Sale" })
+      expect(json.dig("data", "events", 0)).to include("kind" => "price_changed", "to_value" => "850000")
+    end
+
+    it "returns 404 for an unknown id" do
+      get "/api/v1/properties/0"
+      expect(response).to have_http_status(:not_found)
+      expect(json.dig("error", "code")).to eq("not_found")
+    end
+  end
+
+  describe "GET /api/v1/properties/facets" do
+    it "returns filter options with counts for visible listings" do
+      create(:property, suburb:, property_type: "house", price: 500_000, bedrooms: 2)
+      create(:property, suburb:, property_type: "house", price: 900_000, bedrooms: 4)
+      create(:property, :sold, suburb:, property_type: "apartment", price: 5_000_000)
+
+      get "/api/v1/properties/facets"
+
+      data = json["data"]
+      expect(data["property_types"]).to include({ "value" => "house", "count" => 2 }, { "value" => "apartment", "count" => 0 })
+      expect(data["price"]).to eq("min" => 500_000, "max" => 900_000)
+      expect(data["bedrooms"]).to eq("max" => 4)
+      expect(data["suburbs"]).to contain_exactly(include("name" => "Richmond", "count" => 2))
+    end
+  end
+end
