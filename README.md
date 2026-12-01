@@ -18,12 +18,41 @@ frontend/   Next.js app
 docs/       Architecture notes, issue log, test evidence
 ```
 
-## Getting started
+## Quick start (Docker only)
+
+Needs Docker Desktop (or Docker Engine with Compose v2) and Make. Nothing else is installed on your machine.
+
+```bash
+make up
+```
+
+This builds the production images, creates and seeds the database, and starts everything:
+
+| Service | URL |
+|---|---|
+| Web app | <http://localhost:3000> |
+| API | <http://localhost:4000> |
+| Postgres, Redis | ports `5433`, `6380` |
+
+Sign in with `demo@example.com` / `password123`. To see live updates, make the market move:
+
+```bash
+docker compose exec worker bin/rails market:simulate
+```
+
+Stop everything with `make down`, or `make reset` to also delete the data. `make logs` follows the logs.
+
+## Local development
+
+Run the API and web app on your machine with hot reload, and only the databases in Docker.
 
 ### Prerequisites
 
 - Docker Desktop (or Docker Engine with Compose v2)
 - GNU Make
+- Ruby 4.0.10 and Node.js 22.12+ (see below)
+
+Stop the Docker stack first (`make down`), because it uses the same ports.
 
 ### Start the databases
 
@@ -31,7 +60,7 @@ docs/       Architecture notes, issue log, test evidence
 make deps
 ```
 
-This copies `.env.example` to `.env` (if needed) and starts:
+This creates `.env` from `.env.example` (if needed) and starts:
 
 | Service | Host port |
 |---|---|
