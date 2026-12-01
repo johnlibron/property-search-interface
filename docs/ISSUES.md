@@ -192,3 +192,19 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
   - Error assertions are scoped to `<main>`.
   - Listing assertions use role queries (`getByRole("link", { name })`), which ignore hidden elements, the same way a screen reader would.
   - The login tests also wait for React's post-submit form reset before typing the next password.
+
+## 23. The default search was doing a full table scan
+
+- **Module:** docs (found by the query-plan benchmark)
+- **Symptom:** `bin/rails perf:explain` on 200,000 listings showed `Seq Scan` plus a sort for the default search (18.9 ms), the price sort (16.8 ms) and a deep cursor page (22.7 ms). The spec suite couldn't catch this because 5,000 rows are small enough for Postgres to scan anyway.
+- **Cause:** The sort indexes led with status, e.g. `(status, listed_at DESC, id DESC)`. Search always filters `status IN ('active','under_offer')`, and a B-tree can't return rows in `listed_at` order across two status values, so the planner scanned and sorted instead.
+- **Fix:** Migration `UsePartialIndexesForSearchSorts` replaces them with partial indexes on the sort columns, `WHERE status IN ('active', 'under_offer')`, which match the default filter exactly, plus plain `(listed_at, id)` and `(price, id)` indexes for searches that include sold listings. On 200,000 listings:
+
+  | Query | Before | After |
+  |---|---|---|
+  | Default search, first page | 18.9 ms, Seq Scan | 0.03 ms, Index Scan |
+  | Price low to high | 16.8 ms, Seq Scan | 0.02 ms, Index Scan |
+  | Cursor page after 5,000 rows | 22.7 ms, Seq Scan | 0.02 ms, Index Scan |
+  | `OFFSET 5000`, for comparison | 51.8 ms | 1.0 ms (still ~45× the cursor) |
+
+  The benchmark lives in the repo (`bin/rails perf:explain`), so this can be re-checked after any schema change.

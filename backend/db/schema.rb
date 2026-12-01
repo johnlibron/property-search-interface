@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "cube"
@@ -46,16 +46,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130000) do
     t.index "ll_to_earth((latitude)::double precision, (longitude)::double precision)", name: "index_properties_on_location", using: :gist
     t.index ["address"], name: "index_properties_on_address_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["bedrooms", "status"], name: "index_properties_on_bedrooms_and_status", where: "(bedrooms IS NOT NULL)"
+    t.index ["listed_at", "id"], name: "index_properties_on_listed_at", order: :desc
+    t.index ["listed_at", "id"], name: "index_properties_visible_on_listed_at", order: :desc, where: "((status)::text = ANY ((ARRAY['active'::character varying, 'under_offer'::character varying])::text[]))"
+    t.index ["price", "id"], name: "index_properties_on_price"
+    t.index ["price", "id"], name: "index_properties_visible_on_price", where: "((status)::text = ANY ((ARRAY['active'::character varying, 'under_offer'::character varying])::text[]))"
     t.index ["property_type", "status", "price"], name: "index_properties_on_type_status_price"
     t.index ["source_id"], name: "index_properties_on_source_id", unique: true
-    t.index ["status", "listed_at", "id"], name: "index_properties_on_status_and_listed_at", order: { listed_at: :desc, id: :desc }
-    t.index ["status", "price", "id"], name: "index_properties_on_status_and_price"
     t.index ["suburb_id"], name: "index_properties_on_suburb_id"
     t.check_constraint "bedrooms IS NULL OR bedrooms >= 0", name: "properties_bedrooms_non_negative"
     t.check_constraint "latitude >= '-90'::integer::numeric AND latitude <= 90::numeric AND longitude >= '-180'::integer::numeric AND longitude <= 180::numeric", name: "properties_coordinates_valid"
     t.check_constraint "price > 0", name: "properties_price_positive"
-    t.check_constraint "property_type::text = ANY (ARRAY['house'::character varying, 'apartment'::character varying, 'townhouse'::character varying, 'land'::character varying, 'acreage'::character varying, 'rural'::character varying, 'retail'::character varying, 'office'::character varying, 'industrial'::character varying]::text[])", name: "properties_property_type_valid"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'under_offer'::character varying, 'sold'::character varying]::text[])", name: "properties_status_valid"
+    t.check_constraint "property_type::text = ANY (ARRAY['house'::character varying::text, 'apartment'::character varying::text, 'townhouse'::character varying::text, 'land'::character varying::text, 'acreage'::character varying::text, 'rural'::character varying::text, 'retail'::character varying::text, 'office'::character varying::text, 'industrial'::character varying::text])", name: "properties_property_type_valid"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'under_offer'::character varying::text, 'sold'::character varying::text])", name: "properties_status_valid"
   end
 
   create_table "property_events", force: :cascade do |t|
@@ -65,7 +67,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130000) do
     t.string "to_value", null: false
     t.datetime "created_at", null: false
     t.index ["property_id", "created_at"], name: "index_property_events_on_property_id_and_created_at", order: { created_at: :desc }
-    t.check_constraint "kind::text = ANY (ARRAY['price_changed'::character varying, 'status_changed'::character varying]::text[])", name: "property_events_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['price_changed'::character varying::text, 'status_changed'::character varying::text])", name: "property_events_kind_valid"
   end
 
   create_table "refresh_tokens", force: :cascade do |t|
@@ -102,7 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130000) do
     t.datetime "updated_at", null: false
     t.index ["name", "state", "postcode"], name: "index_suburbs_on_name_and_state_and_postcode", unique: true
     t.index ["state"], name: "index_suburbs_on_state"
-    t.check_constraint "state::text = ANY (ARRAY['ACT'::character varying, 'NSW'::character varying, 'NT'::character varying, 'QLD'::character varying, 'SA'::character varying, 'TAS'::character varying, 'VIC'::character varying, 'WA'::character varying]::text[])", name: "suburbs_state_valid"
+    t.check_constraint "state::text = ANY (ARRAY['ACT'::character varying::text, 'NSW'::character varying::text, 'NT'::character varying::text, 'QLD'::character varying::text, 'SA'::character varying::text, 'TAS'::character varying::text, 'VIC'::character varying::text, 'WA'::character varying::text])", name: "suburbs_state_valid"
   end
 
   create_table "users", force: :cascade do |t|
