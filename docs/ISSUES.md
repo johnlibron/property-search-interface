@@ -104,4 +104,11 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Module:** web scaffold
 - **Symptom:** Every test file failed with `Must use import to load ES Module: node_modules/msw/lib/node/index.js`, then the same error for its dependencies.
 - **Cause:** MSW 3 and 17 packages it depends on ship ES modules only. Jest runs CommonJS, and `next/jest` skips compiling everything in `node_modules`.
-- **Fix:** `jest.config.mjs` lists those packages (found by walking MSW's dependency tree for `"type": "module"`) and replaces `next/jest`'s ignore pattern so SWC compiles them. The test environment is `jest-fixed-jsdom`, which restores Node's `fetch`, `Request` and streams that plain jsdom hides and MSW needs. MSW 3 also renamed `onUnhandledRequest` to `onUnhandledFrame`; the test server uses the new name, so a request with no handler fails the test.
+- **Fix:** `jest.config.mjs` lists those packages (found by walking MSW's dependency tree for `"type": "module"`) and replaces `next/jest`'s ignore pattern so SWC compiles them. The test environment puts back Node's `fetch`, `Request` and streams, which plain jsdom hides and MSW needs (see #14 for why it's a custom environment). MSW 3 also renamed `onUnhandledRequest` to `onUnhandledFrame`; the test server uses the new name, so a request with no handler fails the test.
+
+## 14. React 19 form actions crash under the MSW-friendly test environment
+
+- **Module:** web auth
+- **Symptom:** Every login/register form test failed with `TypeError: FormData constructor: Argument 1 could not be converted to: undefined`.
+- **Cause:** `jest-fixed-jsdom` replaces jsdom's globals with Node's so MSW works, and that includes `FormData`. React 19 form actions call `new FormData(formElement)`, which only the browser (jsdom) version supports. Restoring it afterwards didn't work, because in jsdom `global` *is* `window`, so the original had already been overwritten.
+- **Fix:** `frontend/src/test/environment.cjs` extends the plain jsdom environment and copies the same Node globals as `jest-fixed-jsdom`, except `FormData`. The app never sends `FormData` over `fetch`, so nothing needs Node's version. `jest-fixed-jsdom` was removed.
