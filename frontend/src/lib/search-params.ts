@@ -20,7 +20,8 @@ export type SearchFilters = {
 };
 
 export const DEFAULT_SORT: Sort = "newest";
-export const RADIUS_OPTIONS = [2, 5, 10, 25, 50] as const;
+/** Radius limits; the API accepts 1–100 km. */
+export const RADIUS_KM = { min: 1, max: 100, default: 10 } as const;
 
 export const EMPTY_FILTERS: SearchFilters = { q: "", propertyTypes: [], statuses: [], sort: DEFAULT_SORT };
 
