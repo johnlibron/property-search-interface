@@ -85,6 +85,8 @@ PropertySearch location
   finds listings within a radius of a point, with their distance
   widens with the radius
   searches around a suburb's centre
+  searches around several suburbs at once, with the distance to the nearest
+  gives the same cache key whatever order the suburbs come in
   defaults to 10 km
   counts with the location filter applied
   combines with other filters and cursors
@@ -158,9 +160,14 @@ Properties API
     returns 404 for an unknown id
   GET /api/v1/properties/facets
     returns filter options with counts for visible listings
+  GET /api/v1/properties/type_counts
+    counts every type of visible listing without filters
+    follows the other filters but not the type filter itself
+    rejects invalid filters like the search does
 
 Properties API location search
   returns distance_km only on location searches
+  searches near several suburbs, as a comma list or an array
 
 Saved searches API
   creates, lists, renames and deletes a saved search
@@ -215,9 +222,9 @@ Market::Simulator
   picks a random visible listing when none is given
   rejects unknown changes
 
-Finished in 3.23 seconds (files took 1.23 seconds to load)
-146 examples, 0 failures
+Finished in 3.24 seconds (files took 1.15 seconds to load)
+152 examples, 0 failures
 
 Coverage report generated for RSpec to coverage/index.html
-Line coverage: 622 / 633 (98.26%)
-Branch coverage: 133 / 153 (86.92%)
+Line coverage: 643 / 654 (98.31%)
+Branch coverage: 145 / 167 (86.82%)

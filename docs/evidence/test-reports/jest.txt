@@ -1,14 +1,20 @@
-PASS src/lib/__tests__/search-params.test.ts
-  search params
-    ✓ round-trips filters through the URL (4 ms)
-    ✓ drops invalid values instead of failing (1 ms)
-    ✓ serialises equal filters identically regardless of order
-    ✓ leaves defaults out of the API query and the URL (1 ms)
-    ✓ only sends a radius together with a location
-    ✓ counts active filters, ignoring sort
-
 PASS src/components/ui/__tests__/ErrorState.test.tsx
-  ✓ shows the error and retries on click (113 ms)
+  ✓ shows the error and retries on click (105 ms)
+
+PASS src/lib/__tests__/api-client.test.ts
+  buildUrl
+    ✓ joins arrays with commas and drops empty values (4 ms)
+  apiFetch
+    ✓ parses the response with the schema (83 ms)
+    ✓ throws ApiError with the server's code, message and details (9 ms)
+    ✓ copes with a non-JSON error page (23 ms)
+    ✓ sends the access token and JSON body (5 ms)
+    ✓ refreshes an expired token once and retries (3 ms)
+    ✓ tries the refresh cookie when the session ended in another tab, and gives up when that fails too (32 ms)
+    ✓ does not refresh for other 401s (2 ms)
+    ✓ returns undefined for 204 (2 ms)
+  errorMessage
+    ✓ explains rate limits and network failures in plain words (1 ms)
 
   console.error
     Error: Not implemented: window.scrollTo
@@ -16,12 +22,12 @@ PASS src/components/ui/__tests__/ErrorState.test.tsx
       type: 'not implemented'
     }
 
-      18 |     </QueryClientProvider>
-      19 |   );
-    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
-         |                                  ^
-      21 | }
-      22 |
+    [0m [90m 18 |[39m     [33m<[39m[33m/[39m[33mQueryClientProvider[39m[33m>[39m
+     [90m 19 |[39m   )[33m;[39m
+    [31m[1m>[22m[39m[90m 20 |[39m   [36mreturn[39m { queryClient[33m,[39m [33m...[39mrender(ui[33m,[39m { wrapper[33m:[39m [33mWrapper[39m[33m,[39m [33m...[39moptions }) }[33m;[39m
+     [90m    |[39m                                  [31m[1m^[22m[39m
+     [90m 21 |[39m }
+     [90m 22 |[39m[0m
 
       at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
       at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
@@ -64,21 +70,6 @@ PASS src/components/ui/__tests__/ErrorState.test.tsx
       at renderWithProviders (src/test/render.tsx:20:34)
       at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:17:22)
 
-PASS src/lib/__tests__/api-client.test.ts
-  buildUrl
-    ✓ joins arrays with commas and drops empty values (4 ms)
-  apiFetch
-    ✓ parses the response with the schema (122 ms)
-    ✓ throws ApiError with the server's code, message and details (13 ms)
-    ✓ copes with a non-JSON error page (27 ms)
-    ✓ sends the access token and JSON body (15 ms)
-    ✓ refreshes an expired token once and retries (32 ms)
-    ✓ tries the refresh cookie when the session ended in another tab, and gives up when that fails too (2 ms)
-    ✓ does not refresh for other 401s (2 ms)
-    ✓ returns undefined for 204 (2 ms)
-  errorMessage
-    ✓ explains rate limits and network failures in plain words
-
   console.error
     An update to Probe inside a test was not wrapped in act(...).
     
@@ -91,13 +82,13 @@ PASS src/lib/__tests__/api-client.test.ts
     
     This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 
-      39 |     set(next: SessionState) {
-      40 |       state = next;
-    > 41 |       listeners.forEach((listener) => listener());
-         |                                       ^
-      42 |     },
-      43 |     subscribe(listener: () => void) {
-      44 |       listeners.add(listener);
+    [0m [90m 39 |[39m     [36mset[39m(next[33m:[39m [33mSessionState[39m) {
+     [90m 40 |[39m       state [33m=[39m next[33m;[39m
+    [31m[1m>[22m[39m[90m 41 |[39m       listeners[33m.[39mforEach((listener) [33m=>[39m listener())[33m;[39m
+     [90m    |[39m                                       [31m[1m^[22m[39m
+     [90m 42 |[39m     }[33m,[39m
+     [90m 43 |[39m     subscribe(listener[33m:[39m () [33m=>[39m [36mvoid[39m) {
+     [90m 44 |[39m       listeners[33m.[39madd(listener)[33m;[39m[0m
 
       at node_modules/react-dom/cjs/react-dom-client.development.js:20466:19
       at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
@@ -111,19 +102,22 @@ PASS src/lib/__tests__/api-client.test.ts
       at set (src/features/auth/AuthProvider.tsx:102:13)
       at applySession (src/features/auth/AuthProvider.tsx:114:9)
 
-PASS src/features/auth/__tests__/AuthProvider.test.tsx
-  ✓ restores the session from the refresh cookie on load (167 ms)
-  ✓ is anonymous when there is no session (30 ms)
-  ✓ logs in, attaches the token to API calls, and logs out (42 ms)
-  ✓ shares one refresh between concurrent expired requests (66 ms)
-  ✓ signs out when another tab signs out, and back in when another tab signs in (10 ms)
-
 PASS src/components/ui/__tests__/Select.test.tsx
-  ✓ shows the chosen option and opens a list below the field on click (263 ms)
-  ✓ works from the keyboard, skipping disabled options (71 ms)
-  ✓ jumps to an option by typing its name (45 ms)
-  ✓ labels groups and ignores clicks on disabled options (48 ms)
-  ✓ closes when focus leaves (44 ms)
+  ✓ shows the chosen option and opens a list below the field on click (144 ms)
+  ✓ works from the keyboard, skipping disabled options (121 ms)
+  ✓ jumps to an option by typing its name (39 ms)
+  ✓ labels groups and ignores clicks on disabled options (44 ms)
+  ✓ closes when focus leaves (61 ms)
+
+PASS src/features/search/__tests__/PropertyDetailView.test.tsx
+  ✓ refetches when the listing changes live, showing the new price, the pill and the history (302 ms)
+
+PASS src/features/auth/__tests__/AuthProvider.test.tsx
+  ✓ restores the session from the refresh cookie on load (160 ms)
+  ✓ is anonymous when there is no session (24 ms)
+  ✓ logs in, attaches the token to API calls, and logs out (35 ms)
+  ✓ shares one refresh between concurrent expired requests (123 ms)
+  ✓ signs out when another tab signs out, and back in when another tab signs in (23 ms)
 
   console.error
     Error: Not implemented: window.scrollTo
@@ -131,12 +125,12 @@ PASS src/components/ui/__tests__/Select.test.tsx
       type: 'not implemented'
     }
 
-      18 |     </QueryClientProvider>
-      19 |   );
-    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
-         |                                  ^
-      21 | }
-      22 |
+    [0m [90m 18 |[39m     [33m<[39m[33m/[39m[33mQueryClientProvider[39m[33m>[39m
+     [90m 19 |[39m   )[33m;[39m
+    [31m[1m>[22m[39m[90m 20 |[39m   [36mreturn[39m { queryClient[33m,[39m [33m...[39mrender(ui[33m,[39m { wrapper[33m:[39m [33mWrapper[39m[33m,[39m [33m...[39moptions }) }[33m;[39m
+     [90m    |[39m                                  [31m[1m^[22m[39m
+     [90m 21 |[39m }
+     [90m 22 |[39m[0m
 
       at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
       at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
@@ -185,12 +179,12 @@ PASS src/components/ui/__tests__/Select.test.tsx
       type: 'not implemented'
     }
 
-      18 |     </QueryClientProvider>
-      19 |   );
-    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
-         |                                  ^
-      21 | }
-      22 |
+    [0m [90m 18 |[39m     [33m<[39m[33m/[39m[33mQueryClientProvider[39m[33m>[39m
+     [90m 19 |[39m   )[33m;[39m
+    [31m[1m>[22m[39m[90m 20 |[39m   [36mreturn[39m { queryClient[33m,[39m [33m...[39mrender(ui[33m,[39m { wrapper[33m:[39m [33mWrapper[39m[33m,[39m [33m...[39moptions }) }[33m;[39m
+     [90m    |[39m                                  [31m[1m^[22m[39m
+     [90m 21 |[39m }
+     [90m 22 |[39m[0m
 
       at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
       at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
@@ -239,12 +233,12 @@ PASS src/components/ui/__tests__/Select.test.tsx
       type: 'not implemented'
     }
 
-      18 |     </QueryClientProvider>
-      19 |   );
-    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
-         |                                  ^
-      21 | }
-      22 |
+    [0m [90m 18 |[39m     [33m<[39m[33m/[39m[33mQueryClientProvider[39m[33m>[39m
+     [90m 19 |[39m   )[33m;[39m
+    [31m[1m>[22m[39m[90m 20 |[39m   [36mreturn[39m { queryClient[33m,[39m [33m...[39mrender(ui[33m,[39m { wrapper[33m:[39m [33mWrapper[39m[33m,[39m [33m...[39moptions }) }[33m;[39m
+     [90m    |[39m                                  [31m[1m^[22m[39m
+     [90m 21 |[39m }
+     [90m 22 |[39m[0m
 
       at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
       at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
@@ -287,19 +281,10 @@ PASS src/components/ui/__tests__/Select.test.tsx
       at renderWithProviders (src/test/render.tsx:20:34)
       at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:51:22)
 
-PASS src/features/realtime/__tests__/describe-change.test.ts
-  ✓ describes a price drop and rise (6 ms)
-  ✓ prefers the status when both changed
-
 PASS src/features/realtime/__tests__/RealtimeProvider.test.tsx
-  ✓ connects anonymously, shows Live, and patches a listing on a public change (225 ms)
-  ✓ subscribes to the watchlist when signed in and toasts its changes (63 ms)
-  ✓ ignores malformed messages (59 ms)
-
-PASS src/features/search/__tests__/PropertyCard.test.tsx
-  ✓ shows price, address, facts, status and links to the listing (58 ms)
-  ✓ leaves out facts that don't apply, like bedrooms on land (8 ms)
-  ✓ shows distance on location searches (3 ms)
+  ✓ connects anonymously, shows Live, and patches a listing on a public change (250 ms)
+  ✓ subscribes to the watchlist when signed in and toasts its changes (71 ms)
+  ✓ ignores malformed messages (58 ms)
 
   console.error
     Error: Not implemented: window.scrollTo
@@ -307,12 +292,12 @@ PASS src/features/search/__tests__/PropertyCard.test.tsx
       type: 'not implemented'
     }
 
-      18 |     </QueryClientProvider>
-      19 |   );
-    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
-         |                                  ^
-      21 | }
-      22 |
+    [0m [90m 18 |[39m     [33m<[39m[33m/[39m[33mQueryClientProvider[39m[33m>[39m
+     [90m 19 |[39m   )[33m;[39m
+    [31m[1m>[22m[39m[90m 20 |[39m   [36mreturn[39m { queryClient[33m,[39m [33m...[39mrender(ui[33m,[39m { wrapper[33m:[39m [33mWrapper[39m[33m,[39m [33m...[39moptions }) }[33m;[39m
+     [90m    |[39m                                  [31m[1m^[22m[39m
+     [90m 21 |[39m }
+     [90m 22 |[39m[0m
 
       at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
       at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
@@ -355,18 +340,27 @@ PASS src/features/search/__tests__/PropertyCard.test.tsx
       at renderWithProviders (src/test/render.tsx:20:34)
       at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:67:22)
 
+PASS src/features/watchlist/__tests__/watchlist.test.tsx
+  WatchButton
+    ✓ saves a property and shows it as watched (267 ms)
+    ✓ rolls back and explains when the API refuses (52 ms)
+    ✓ sends signed-out users to sign in, then back (38 ms)
+  WatchlistView
+    ✓ lists watched properties and removes one (45 ms)
+    ✓ explains an empty watchlist (19 ms)
+
   console.error
     Error: Not implemented: window.scrollTo
         at ignore-listed frames {
       type: 'not implemented'
     }
 
-      18 |     </QueryClientProvider>
-      19 |   );
-    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
-         |                                  ^
-      21 | }
-      22 |
+    [0m [90m 18 |[39m     [33m<[39m[33m/[39m[33mQueryClientProvider[39m[33m>[39m
+     [90m 19 |[39m   )[33m;[39m
+    [31m[1m>[22m[39m[90m 20 |[39m   [36mreturn[39m { queryClient[33m,[39m [33m...[39mrender(ui[33m,[39m { wrapper[33m:[39m [33mWrapper[39m[33m,[39m [33m...[39moptions }) }[33m;[39m
+     [90m    |[39m                                  [31m[1m^[22m[39m
+     [90m 21 |[39m }
+     [90m 22 |[39m[0m
 
       at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
       at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
@@ -409,27 +403,18 @@ PASS src/features/search/__tests__/PropertyCard.test.tsx
       at renderWithProviders (src/test/render.tsx:20:34)
       at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:84:22)
 
-PASS src/features/watchlist/__tests__/watchlist.test.tsx
-  WatchButton
-    ✓ saves a property and shows it as watched (203 ms)
-    ✓ rolls back and explains when the API refuses (44 ms)
-    ✓ sends signed-out users to sign in, then back (41 ms)
-  WatchlistView
-    ✓ lists watched properties and removes one (55 ms)
-    ✓ explains an empty watchlist (32 ms)
-
   console.error
     Error: Not implemented: window.scrollTo
         at ignore-listed frames {
       type: 'not implemented'
     }
 
-      18 |     </QueryClientProvider>
-      19 |   );
-    > 20 |   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
-         |                                  ^
-      21 | }
-      22 |
+    [0m [90m 18 |[39m     [33m<[39m[33m/[39m[33mQueryClientProvider[39m[33m>[39m
+     [90m 19 |[39m   )[33m;[39m
+    [31m[1m>[22m[39m[90m 20 |[39m   [36mreturn[39m { queryClient[33m,[39m [33m...[39mrender(ui[33m,[39m { wrapper[33m:[39m [33mWrapper[39m[33m,[39m [33m...[39moptions }) }[33m;[39m
+     [90m    |[39m                                  [31m[1m^[22m[39m
+     [90m 21 |[39m }
+     [90m 22 |[39m[0m
 
       at VirtualConsole.<anonymous> (node_modules/@jest/environment-jsdom-abstract/build/index.js:87:23)
       at module.exports (node_modules/jsdom/lib/jsdom/browser/not-implemented.js:12:26)
@@ -472,92 +457,126 @@ PASS src/features/watchlist/__tests__/watchlist.test.tsx
       at renderWithProviders (src/test/render.tsx:20:34)
       at Object.<anonymous> (src/features/search/__tests__/PropertyResults.test.tsx:97:43)
 
+PASS src/features/search/__tests__/PropertyCard.test.tsx
+  ✓ shows price, address, facts, status and links to the listing (61 ms)
+  ✓ leaves out facts that don't apply, like bedrooms on land (5 ms)
+  ✓ shows distance on location searches (4 ms)
+
 PASS src/features/search/__tests__/useSearchFilters.test.tsx
-  ✓ reads filters from the URL (14 ms)
-  ✓ writes filter changes to the URL without scrolling (3 ms)
-  ✓ applies quick successive updates on top of each other, before the URL catches up (1 ms)
+  ✓ reads filters from the URL (11 ms)
+  ✓ writes each filter change to the URL as a new history entry, without scrolling (2 ms)
+  ✓ adds no history entry when a change leaves the search as it was (1 ms)
+  ✓ applies quick successive updates on top of each other, before the URL catches up (2 ms)
 
 PASS src/features/search/__tests__/PropertyResults.test.tsx
-  ✓ shows a loading skeleton, then the results with the total (289 ms)
-  ✓ sends the filters to the API (26 ms)
-  ✓ loads the next page with the cursor (64 ms)
-  ✓ offers to clear filters when nothing matches (66 ms)
-  ✓ shows an error with a retry that recovers (46 ms)
-  ✓ explains invalid filters without retrying (27 ms)
-  ✓ doesn't re-render cards when the parent re-renders (24 ms)
+  ✓ shows a loading skeleton, then the results with the total (313 ms)
+  ✓ sends the filters to the API (40 ms)
+  ✓ loads the next page with the cursor (60 ms)
+  ✓ offers to clear filters when nothing matches (34 ms)
+  ✓ shows an error with a retry that recovers (68 ms)
+  ✓ explains invalid filters without retrying (33 ms)
+  ✓ doesn't re-render cards when the parent re-renders (43 ms)
+
+PASS src/lib/__tests__/format.test.ts
+  format
+    ✓ formats dates in Sydney time, whatever the machine's zone (1 ms)
+    ✓ formats whole-dollar AUD prices
+    ✓ describes a price change with direction and percentage (1 ms)
+    ✓ describes listing age
+    ✓ names the filter's property type alongside a category that doesn't say it (1 ms)
+
+PASS src/features/realtime/__tests__/apply-property-update.test.ts
+  ✓ patches the changed listing everywhere it's cached and leaves the rest untouched (6 ms)
+  ✓ leaves caches alone when the listing isn't in them
+
+PASS src/features/saved-searches/__tests__/SavedSearchesPanel.test.tsx
+  ✓ links each saved search to its results (294 ms)
+  ✓ saves the current filters under a name (225 ms)
+  ✓ shows the API's reason when saving fails (137 ms)
+  ✓ deletes a saved search (41 ms)
+  ✓ can't save without filters (12 ms)
+  ✓ asks signed-out users to sign in (8 ms)
+
+PASS src/lib/__tests__/search-params.test.ts
+  search params
+    ✓ round-trips filters through the URL (2 ms)
+    ✓ drops invalid values instead of failing
+    ✓ drops values the API would reject: reversed ranges, a radius or bedrooms out of range (2 ms)
+    ✓ reads several suburbs, skipping bad and repeated ids, and older single-suburb links (1 ms)
+    ✓ serialises equal filters identically regardless of order
+    ✓ leaves defaults out of the API query and the URL (1 ms)
+    ✓ only sends a radius together with a location
+    ✓ counts active filters, ignoring sort
+
+PASS src/features/realtime/__tests__/describe-change.test.ts
+  ✓ describes a price drop and rise (1 ms)
+  ✓ prefers the status when both changed
 
 PASS src/features/auth/__tests__/safe-redirect.test.ts
   ✓ safeRedirect("/watchlist") -> "/watchlist" (1 ms)
   ✓ safeRedirect("/?q=richmond") -> "/?q=richmond"
   ✓ safeRedirect("//evil.com") -> "/"
-  ✓ safeRedirect("/\\evil.com") -> "/"
+  ✓ safeRedirect("/\\evil.com") -> "/" (1 ms)
   ✓ safeRedirect("https://evil.com") -> "/"
-  ✓ safeRedirect(null) -> "/" (1 ms)
+  ✓ safeRedirect(null) -> "/" (4 ms)
 
-PASS src/features/saved-searches/__tests__/SavedSearchesPanel.test.tsx
-  ✓ links each saved search to its results (265 ms)
-  ✓ saves the current filters under a name (209 ms)
-  ✓ shows the API's reason when saving fails (95 ms)
-  ✓ deletes a saved search (32 ms)
-  ✓ can't save without filters (9 ms)
-  ✓ asks signed-out users to sign in (9 ms)
-
-PASS src/features/realtime/__tests__/apply-property-update.test.ts
-  ✓ patches the changed listing everywhere it's cached and leaves the rest untouched (3 ms)
-  ✓ leaves caches alone when the listing isn't in them
-
-PASS src/lib/__tests__/format.test.ts
-  format
-    ✓ formats whole-dollar AUD prices (1 ms)
-    ✓ describes a price change with direction and percentage (1 ms)
-    ✓ describes listing age
+PASS src/features/search/__tests__/suburbs.test.ts
+  filterSuburbs
+    ✓ matches part of a name, or the start of a postcode (1 ms)
+    ✓ matches a state by its code, part of its code or its full name
+    ✓ needs every word to match, so a suburb and its state narrow it down (1 ms)
+    ✓ lists everything for empty text
 
 PASS src/features/auth/__tests__/AuthForm.test.tsx
-  ✓ signs in and goes back to the page in ?next= (397 ms)
-  ✓ ignores an off-site ?next= (138 ms)
-  ✓ shows the API's message on bad credentials and keeps the email (119 ms)
-  ✓ says how long to wait when sign-in is rate limited (98 ms)
-  ✓ clears the error after you leave the page and come back (98 ms)
-  ✓ shows field errors from registration (100 ms)
+  ✓ signs in and goes back to the page in ?next= (447 ms)
+  ✓ ignores an off-site ?next= (116 ms)
+  ✓ shows the API's message on bad credentials and keeps the email (154 ms)
+  ✓ says how long to wait when sign-in is rate limited (100 ms)
+  ✓ clears the error after you leave the page and come back (99 ms)
+  ✓ shows field errors from registration (96 ms)
 
 PASS src/features/search/__tests__/SearchFilters.test.tsx
-  ✓ toggles property types and shows their counts (251 ms)
-  ✓ searches a typed price range, reading 500k and 1.5m (108 ms)
-  ✓ searches half a second after a price stops changing (48 ms)
-  ✓ doesn't search with an invalid or reversed price range (94 ms)
-  ✓ sets the minimum bedrooms (55 ms)
-  ✓ debounces the text search (35 ms)
-  ✓ includes sold properties when ticked (21 ms)
-  ✓ clears filters but keeps the sort (22 ms)
-  ✓ searches near a suburb with a default 10 km radius, then a typed one (75 ms)
-  ✓ rejects a radius outside 1–100 km and puts the current one back (42 ms)
-  ✓ narrows the suburb list as you type a name or postcode (67 ms)
-  ✓ picks a suburb with the keyboard and clears it (72 ms)
+  ✓ toggles property types and shows their counts (339 ms)
+  ✓ searches a typed price range, reading 500k and 1.5m (107 ms)
+  ✓ searches half a second after a price stops changing (50 ms)
+  ✓ doesn't search with an invalid or reversed price range (123 ms)
+  ✓ counts each type against the other filters, not the ticked types or the sort (60 ms)
+  ✓ searches a bedrooms range, an exact count, or any when emptied (106 ms)
+  ✓ doesn't search with bedrooms outside 1–20 or a reversed range (73 ms)
+  ✓ debounces the text search (43 ms)
+  ✓ includes sold properties when ticked (25 ms)
+  ✓ clears filters but keeps the sort (25 ms)
+  ✓ clears typed text that never became a search (65 ms)
+  ✓ searches near a suburb with a default 10 km radius, then a typed one (68 ms)
+  ✓ rejects a radius outside 1–100 km and puts the current one back (37 ms)
+  ✓ narrows the suburb list as you type a name, postcode or state (61 ms)
+  ✓ picks several suburbs with the keyboard and removes them (104 ms)
+  ✓ stops at 10 suburbs (47 ms)
 
 ---------------------------|---------|----------|---------|---------|-----------------------------------------------------
 File                       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                                   
 ---------------------------|---------|----------|---------|---------|-----------------------------------------------------
-All files                  |   85.68 |    88.46 |   86.12 |   85.68 |                                                     
+All files                  |   88.15 |    89.75 |   87.78 |   88.15 |                                                     
  app                       |       0 |        0 |       0 |       0 |                                                     
   error.tsx                |       0 |        0 |       0 |       0 | 1-8                                                 
   not-found.tsx            |       0 |        0 |       0 |       0 | 1-13                                                
-  page.tsx                 |       0 |        0 |       0 |       0 | 1-52                                                
+  page.tsx                 |       0 |        0 |       0 |       0 | 1-53                                                
   providers.tsx            |       0 |        0 |       0 |       0 | 1-21                                                
  app/login                 |       0 |        0 |       0 |       0 |                                                     
   page.tsx                 |       0 |        0 |       0 |       0 | 1-15                                                
  app/properties/[id]       |       0 |        0 |       0 |       0 |                                                     
-  page.tsx                 |       0 |        0 |       0 |       0 | 1-42                                                
+  page.tsx                 |       0 |        0 |       0 |       0 | 1-51                                                
  app/register              |       0 |        0 |       0 |       0 |                                                     
   page.tsx                 |       0 |        0 |       0 |       0 | 1-14                                                
  app/watchlist             |       0 |        0 |       0 |       0 |                                                     
   page.tsx                 |       0 |        0 |       0 |       0 | 1-20                                                
  components/layout         |       0 |        0 |       0 |       0 |                                                     
   SiteHeader.tsx           |       0 |        0 |       0 |       0 | 1-23                                                
- components/ui             |    94.6 |    81.48 |   95.45 |    94.6 |                                                     
+ components/ui             |    94.6 |    81.65 |   95.45 |    94.6 |                                                     
   Button.tsx               |     100 |      100 |     100 |     100 |                                                     
   EmptyState.tsx           |     100 |      100 |     100 |     100 |                                                     
   ErrorState.tsx           |     100 |      100 |     100 |     100 |                                                     
-  Select.tsx               |   92.72 |       80 |   93.75 |   92.72 | 52-53,91-94,109-111,113-115,117-119,130-131,161-163 
+  Select.tsx               |   92.72 |     80.2 |   93.75 |   92.72 | 52-53,91-94,109-111,113-115,117-119,130-131,161-163 
   Skeleton.tsx             |     100 |      100 |     100 |     100 |                                                     
   Spinner.tsx              |     100 |       50 |     100 |     100 | 3                                                   
   TextField.tsx            |     100 |      100 |     100 |     100 |                                                     
@@ -569,30 +588,30 @@ All files                  |   85.68 |    88.46 |   86.12 |   85.68 |
   RequireAuth.tsx          |       0 |        0 |       0 |       0 | 1-27                                                
   UserMenu.tsx             |       0 |        0 |       0 |       0 | 1-34                                                
   safe-redirect.ts         |     100 |      100 |     100 |     100 |                                                     
- features/realtime         |   97.66 |    89.85 |   94.44 |   97.66 |                                                     
+ features/realtime         |   97.66 |       90 |   94.44 |   97.66 |                                                     
   ChangeBadge.tsx          |     100 |      100 |     100 |     100 |                                                     
   LiveIndicator.tsx        |     100 |      100 |     100 |     100 |                                                     
   RealtimeProvider.tsx     |     100 |    88.46 |    87.5 |     100 | 63,84-86                                            
   apply-property-update.ts |     100 |     87.5 |     100 |     100 | 18,33                                               
   describe-change.ts       |    92.3 |    85.71 |     100 |    92.3 | 25-26                                               
   recent-changes.ts        |    90.9 |      100 |     100 |    90.9 | 21-24                                               
- features/saved-searches   |     100 |      100 |   88.23 |     100 |                                                     
-  SavedSearchesPanel.tsx   |     100 |      100 |   77.77 |     100 |                                                     
+ features/saved-searches   |   98.67 |    95.83 |   88.23 |   98.67 |                                                     
+  SavedSearchesPanel.tsx   |    98.3 |    93.75 |   77.77 |    98.3 | 61-62                                               
   queries.ts               |     100 |      100 |     100 |     100 |                                                     
- features/search           |   88.81 |    90.32 |   91.42 |   88.81 |                                                     
-  PriceRangeInputs.tsx     |     100 |    89.65 |     100 |     100 | 46-48                                               
+ features/search           |   95.88 |    92.72 |    93.5 |   95.88 |                                                     
   PropertyArt.tsx          |     100 |      100 |     100 |     100 |                                                     
-  PropertyCard.tsx         |     100 |    85.71 |     100 |     100 | 55                                                  
+  PropertyCard.tsx         |     100 |      100 |     100 |     100 |                                                     
   PropertyCardSkeleton.tsx |     100 |      100 |     100 |     100 |                                                     
-  PropertyDetailView.tsx   |       0 |        0 |       0 |       0 | 1-71                                                
+  PropertyDetailView.tsx   |     100 |       75 |     100 |     100 | 13,30                                               
   PropertyResults.tsx      |   93.46 |    88.23 |   71.42 |   93.46 | 80-87,142-143                                       
   RadiusInput.tsx          |     100 |      100 |     100 |     100 |                                                     
-  SearchFilters.tsx        |   98.19 |    91.17 |   85.71 |   98.19 | 43-45                                               
+  RangeInputs.tsx          |     100 |      100 |     100 |     100 |                                                     
+  SearchFilters.tsx        |   98.35 |    93.54 |   84.61 |   98.35 | 40-42                                               
   SearchView.tsx           |       0 |        0 |       0 |       0 | 1-32                                                
-  SuburbSearch.tsx         |     100 |    90.41 |     100 |     100 | 55,65,79,92,106,118,185                             
-  number-input.ts          |   93.47 |    88.88 |     100 |   93.47 | 42-44                                               
+  SuburbSearch.tsx         |   98.66 |    90.27 |     100 |   98.66 | 89-91                                               
+  number-input.ts          |     100 |    96.42 |     100 |     100 | 51                                                  
   queries.ts               |     100 |      100 |     100 |     100 |                                                     
-  suburbs.ts               |     100 |    83.33 |     100 |     100 | 32-34                                               
+  suburbs.ts               |     100 |    83.33 |     100 |     100 | 27,38-40                                            
   useSearchFilters.ts      |     100 |      100 |     100 |     100 |                                                     
  features/watchlist        |     100 |    94.59 |    92.3 |     100 |                                                     
   WatchButton.tsx          |     100 |     90.9 |     100 |     100 | 18                                                  
@@ -601,21 +620,21 @@ All files                  |   85.68 |    88.46 |   86.12 |   85.68 |
  hooks                     |   88.23 |    72.72 |     100 |   88.23 |                                                     
   useColumns.ts            |   83.33 |    57.14 |     100 |   83.33 | 12-15                                               
   useDebouncedValue.ts     |     100 |      100 |     100 |     100 |                                                     
- lib                       |   85.63 |     90.9 |   83.33 |   85.63 |                                                     
+ lib                       |   88.12 |    94.59 |    87.5 |   88.12 |                                                     
   config.ts                |     100 |        0 |     100 |     100 | 6                                                   
-  format.ts                |     100 |       90 |      75 |     100 | 41                                                  
+  format.ts                |     100 |    93.75 |   83.33 |     100 | 51                                                  
   query-client.ts          |       0 |        0 |       0 |       0 | 1-26                                                
-  search-params.ts         |     100 |    95.34 |     100 |     100 | 40,76                                               
- lib/api                   |   98.52 |    93.67 |      84 |   98.52 |                                                     
+  search-params.ts         |     100 |    98.21 |     100 |     100 | 98                                                  
+ lib/api                   |   98.84 |    94.04 |   88.46 |   98.84 |                                                     
   auth.ts                  |     100 |      100 |      80 |     100 |                                                     
-  client.ts                |   97.08 |    91.93 |   81.81 |   97.08 | 17-18,130-131                                       
-  properties.ts            |   95.83 |      100 |   66.66 |   95.83 | 23                                                  
+  client.ts                |   97.08 |    92.06 |   81.81 |   97.08 | 17-18,130-131                                       
+  properties.ts            |     100 |      100 |     100 |     100 |                                                     
   saved-searches.ts        |     100 |      100 |     100 |     100 |                                                     
   schemas.ts               |     100 |      100 |     100 |     100 |                                                     
   watchlist.ts             |     100 |      100 |     100 |     100 |                                                     
 ---------------------------|---------|----------|---------|---------|-----------------------------------------------------
-Test Suites: 17 passed, 17 total
-Tests:       85 passed, 85 total
+Test Suites: 19 passed, 19 total
+Tests:       99 passed, 99 total
 Snapshots:   0 total
-Time:        3.072 s
+Time:        3.482 s
 Ran all test suites.
