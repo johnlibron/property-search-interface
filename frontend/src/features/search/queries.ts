@@ -23,6 +23,13 @@ export const searchQueryOptions = (filters: SearchFilters, init?: RequestInit) =
     getNextPageParam: (lastPage) => lastPage.meta.next_cursor,
   });
 
+/** One listing with its history. Live updates invalidate it, so an open detail page refetches. */
+export const propertyDetailQueryOptions = (id: number, init?: RequestInit) =>
+  queryOptions({
+    queryKey: propertyKeys.detail(id),
+    queryFn: () => propertiesApi.get(id, init),
+  });
+
 export const facetsQueryOptions = (init?: RequestInit) =>
   queryOptions({
     queryKey: propertyKeys.facets(),

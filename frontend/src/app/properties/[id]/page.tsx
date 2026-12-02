@@ -1,11 +1,14 @@
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { PropertyDetailView } from "@/features/search/PropertyDetailView";
+import { propertyDetailQueryOptions } from "@/features/search/queries";
 import { ApiError } from "@/lib/api/client";
 import { propertiesApi } from "@/lib/api/properties";
+import { getQueryClient } from "@/lib/query-client";
 
 export async function generateMetadata({ params }: PageProps<"/properties/[id]">): Promise<Metadata> {
   const id = Number((await params).id);
@@ -34,9 +37,15 @@ async function PropertyLoader({ params }: Pick<PageProps<"/properties/[id]">, "p
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id <= 0) notFound();
 
-  const property = await propertiesApi.get(id, { cache: "no-store" }).catch((error: unknown) => {
+  // Fetched into the query cache (not passed as a prop), so live updates can refresh it.
+  const queryClient = getQueryClient();
+  await queryClient.fetchQuery(propertyDetailQueryOptions(id, { cache: "no-store" })).catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   });
-  return <PropertyDetailView initialProperty={property} />;
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <PropertyDetailView id={id} />
+    </HydrationBoundary>
+  );
 }

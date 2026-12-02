@@ -46,4 +46,16 @@ test("anonymous visitors see public changes on search results", async ({ page })
   await expect(card.getByTestId("price")).toHaveText(`$${risen.price.toLocaleString("en-AU")}`);
   await expect(card.getByRole("status")).toContainText("↑");
   await beat(page, 1500);
+
+  // An open detail page updates too: price, pill and history.
+  await card.locator("h3 a").click();
+  await expect(page).toHaveURL(`/properties/${id}`);
+  const dropped = await marketTick(page, id, "price_drop");
+  const formatted = `$${dropped.price.toLocaleString("en-AU")}`;
+  // The search page stays mounted but hidden, so find the visible detail by its h1.
+  const main = page.getByRole("article").filter({ has: page.getByRole("heading", { level: 1 }) });
+  await expect(main.getByTestId("price")).toHaveText(formatted);
+  await expect(main.getByRole("status")).toContainText("↓");
+  await expect(main.getByText(`Price ${formatted}`)).toBeVisible();
+  await beat(page, 1500);
 });

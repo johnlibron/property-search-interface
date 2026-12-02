@@ -1,8 +1,11 @@
 "use client";
 
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ChangeBadge } from "@/features/realtime/ChangeBadge";
 import type { PropertyDetail } from "@/lib/api/schemas";
 import { describePriceChange, formatPrice, propertyTypeLabel, STATUS_LABELS } from "@/lib/format";
 import { PropertyArt } from "./PropertyArt";
+import { propertyDetailQueryOptions } from "./queries";
 
 const dateFormat = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium" });
 
@@ -14,7 +17,13 @@ function describeEvent(event: PropertyDetail["events"][number]) {
   return `Status changed to ${label}`;
 }
 
-export function PropertyDetailView({ initialProperty: property }: { initialProperty: PropertyDetail }) {
+/**
+ * A listing's details. The server prefetches the query; reading it from the
+ * cache means a live change (which invalidates it) refetches and re-renders the
+ * price, status and history, with the same pill the cards show.
+ */
+export function PropertyDetailView({ id }: { id: number }) {
+  const { data: property } = useSuspenseQuery(propertyDetailQueryOptions(id));
   const facts: [string, string | number | null][] = [
     ["Type", propertyTypeLabel(property)],
     ["Bedrooms", property.bedrooms],
@@ -32,9 +41,12 @@ export function PropertyDetailView({ initialProperty: property }: { initialPrope
         <header>
           <p className="text-sm font-medium text-slate-500">{STATUS_LABELS[property.status]}</p>
           <h1 className="mt-1 text-2xl font-semibold">{property.address}</h1>
-          <p className="mt-2 text-3xl font-bold" data-testid="price">
-            {formatPrice(property.price)}
-          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <p className="text-3xl font-bold" data-testid="price">
+              {formatPrice(property.price)}
+            </p>
+            <ChangeBadge propertyId={property.id} />
+          </div>
         </header>
 
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
