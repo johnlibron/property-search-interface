@@ -29,6 +29,16 @@ module Api
         render json: { data: PropertyDetailResource.new(property).to_h }
       end
 
+      # GET /api/v1/properties/type_counts
+      # Takes the search params; counts follow every filter except property_types.
+      def type_counts
+        search = PropertySearch.new(params.permit(*SEARCH_PARAMS))
+        key = [ "properties/type_counts", SearchCacheVersion.current, search.type_counts_cache_key ]
+        return unless stale?(etag: key)
+
+        render json: { data: Rails.cache.fetch(key, expires_in: 1.hour) { search.type_counts } }
+      end
+
       # GET /api/v1/properties/facets
       def facets
         return unless stale?(etag: [ "facets", SearchCacheVersion.current ])

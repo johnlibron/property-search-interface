@@ -57,9 +57,21 @@ class PropertySearch
 
   def total = filtered.count
 
+  # Listings per property type, with every filter applied except the type filter
+  # itself: each count is what ticking that type would add to the results.
+  def type_counts
+    counts = apply_filters(@filters.except("property_types")).group(:property_type).count
+    Property::PROPERTY_TYPES.map { { value: _1, count: counts.fetch(_1, 0) } }
+  end
+
   # Stable key for the normalised query, used for ETags and caching.
   def cache_key
     ActiveSupport::Digest.hexdigest([ @filters, @sort, @limit, @cursor ].to_json)
+  end
+
+  # The same for type_counts, which ignore the type filter, sort and paging.
+  def type_counts_cache_key
+    ActiveSupport::Digest.hexdigest(@filters.except("property_types").to_json)
   end
 
   def first_page? = @cursor.nil?
@@ -151,21 +163,21 @@ class PropertySearch
   end
 
   def filtered
-    @filtered ||= begin
-      scope = @scope
-      @filters.each do |name, value|
-        scope = case name
-        when *RANGES.keys then apply_range(scope, RANGES[name], *value)
-        when "property_types" then scope.where(property_type: value)
-        when "statuses" then scope.where(status: value)
-        when "states" then scope.where(suburb_id: Suburb.where(state: value).select(:id))
-        when "suburb_id" then scope.where(suburb_id: value)
-        when "q" then scope.where("properties.address ILIKE ?", "%#{Property.sanitize_sql_like(value)}%")
-        when "near" then apply_near(scope, value.last)
-        else scope
-        end
+    @filtered ||= apply_filters(@filters)
+  end
+
+  def apply_filters(filters)
+    filters.reduce(@scope) do |scope, (name, value)|
+      case name
+      when *RANGES.keys then apply_range(scope, RANGES[name], *value)
+      when "property_types" then scope.where(property_type: value)
+      when "statuses" then scope.where(status: value)
+      when "states" then scope.where(suburb_id: Suburb.where(state: value).select(:id))
+      when "suburb_id" then scope.where(suburb_id: value)
+      when "q" then scope.where("properties.address ILIKE ?", "%#{Property.sanitize_sql_like(value)}%")
+      when "near" then apply_near(scope, value.last)
+      else scope
       end
-      scope
     end
   end
 
