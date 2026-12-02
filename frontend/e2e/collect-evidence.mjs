@@ -12,7 +12,8 @@ if (!existsSync(report)) {
   process.exit(1);
 }
 mkdirSync(out, { recursive: true });
-for (const old of readdirSync(out).filter((f) => f.endsWith(".mp4"))) rmSync(join(out, old));
+// Only the numbered per-test videos are regenerated; walkthrough.mp4 is recorded by hand.
+for (const old of readdirSync(out).filter((f) => /^\d+-.*\.mp4$/.test(f))) rmSync(join(out, old));
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
 

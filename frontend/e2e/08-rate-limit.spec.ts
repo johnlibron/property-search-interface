@@ -1,9 +1,9 @@
-import { beat, expect, signUp, test } from "./fixtures";
+import { beat, expect, randomIp, signUp, test } from "./fixtures";
 
-test("repeated failed logins are rate limited", async ({ page, ip, browser }) => {
+test("repeated failed logins are rate limited", async ({ page, browser }) => {
   // Create the account from a different IP so it doesn't use up this one's limit.
   const setup = await browser.newContext();
-  const { email } = await signUp(await setup.newPage(), `${ip}9`);
+  const { email } = await signUp(await setup.newPage(), randomIp());
   await setup.close();
 
   await page.goto("/login");

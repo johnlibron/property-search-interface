@@ -7,7 +7,8 @@ export const API = "http://localhost:4000";
  * localhost), so the per-IP rate limits apply per test instead of adding up
  * across the run. The real limits stay on.
  */
-function randomIp() {
+/** A valid private IP. Rails ignores an X-Forwarded-For it can't parse and counts the request against 127.0.0.1. */
+export function randomIp() {
   const n = () => Math.floor(Math.random() * 250) + 1;
   return `10.${n()}.${n()}.${n()}`;
 }
