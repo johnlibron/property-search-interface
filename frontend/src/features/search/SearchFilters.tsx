@@ -3,48 +3,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { memo, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Select, type SelectGroup, type SelectOption } from "@/components/ui/Select";
+import { Select } from "@/components/ui/Select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { PROPERTY_TYPES, SORTS, type PropertyType, type Sort } from "@/lib/api/schemas";
-import { formatPriceCompact, PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
-import { activeFilterCount, EMPTY_FILTERS, RADIUS_OPTIONS, type SearchFilters as Filters } from "@/lib/search-params";
+import { PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
+import { activeFilterCount, EMPTY_FILTERS, RADIUS_KM, type SearchFilters as Filters } from "@/lib/search-params";
+import { PriceRangeInputs } from "./PriceRangeInputs";
 import { facetsQueryOptions } from "./queries";
+import { RadiusInput } from "./RadiusInput";
+import { SuburbSearch } from "./SuburbSearch";
 import type { FiltersUpdate } from "./useSearchFilters";
 
-const PRICE_STEPS = [300_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000];
 const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
 
 type Props = { filters: Filters; onChange: (update: FiltersUpdate) => void };
 
 const labelClass = "block text-sm font-medium text-slate-700";
-
-// Largest first, the order most Australian property sites use.
-const STATE_ORDER = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"];
-const STATE_NAMES: Record<string, string> = {
-  NSW: "New South Wales",
-  VIC: "Victoria",
-  QLD: "Queensland",
-  WA: "Western Australia",
-  SA: "South Australia",
-  TAS: "Tasmania",
-  ACT: "Australian Capital Territory",
-  NT: "Northern Territory",
-};
-
-/** Suburbs grouped under their state, states in STATE_ORDER, suburbs A–Z. */
-function groupByState<T extends { name: string; state: string }>(suburbs: T[]): [string, T[]][] {
-  const groups = new Map<string, T[]>();
-  for (const suburb of suburbs) groups.set(suburb.state, [...(groups.get(suburb.state) ?? []), suburb]);
-  const rank = (state: string) => (STATE_ORDER.includes(state) ? STATE_ORDER.indexOf(state) : STATE_ORDER.length);
-  return [...groups.entries()]
-    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([state, list]) => [state, [...list].sort((a, b) => a.name.localeCompare(b.name))]);
-}
-
-/** "Any" plus each price step, with steps that would make the range empty disabled. */
-function priceOptions(anyLabel: string, outOfRange: (price: number) => boolean): SelectOption[] {
-  return [{ value: "", label: anyLabel }, ...PRICE_STEPS.map((p) => ({ value: String(p), label: formatPriceCompact(p), disabled: outOfRange(p) }))];
-}
 
 function toNumber(value: string) {
   return value === "" ? undefined : Number(value);
@@ -54,7 +28,6 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
   const ids = useId();
   const { data: facets } = useQuery(facetsQueryOptions());
   const typeCounts = new Map(facets?.property_types.map((t) => [t.value, t.count]));
-  const suburbsByState = groupByState(facets?.suburbs ?? []);
 
   // Text search updates the URL 300ms after typing stops, not on every keystroke.
   const [text, setText] = useState(filters.q);
@@ -103,64 +76,32 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
 
       <fieldset>
         <legend className={labelClass}>Price</legend>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="sr-only" htmlFor={`${ids}-min`}>
-            Minimum price
-          </label>
-          <Select
-            id={`${ids}-min`}
-            label="Minimum price"
-            value={String(filters.minPrice ?? "")}
-            onChange={(value) => update({ minPrice: toNumber(value) })}
-            options={priceOptions("Any min", (p) => filters.maxPrice != null && p > filters.maxPrice)}
-          />
-          <label className="sr-only" htmlFor={`${ids}-max`}>
-            Maximum price
-          </label>
-          <Select
-            id={`${ids}-max`}
-            label="Maximum price"
-            value={String(filters.maxPrice ?? "")}
-            onChange={(value) => update({ maxPrice: toNumber(value) })}
-            options={priceOptions("Any max", (p) => filters.minPrice != null && p < filters.minPrice)}
-          />
-        </div>
+        <PriceRangeInputs
+          minPrice={filters.minPrice}
+          maxPrice={filters.maxPrice}
+          onCommit={(range) => update(range)}
+        />
       </fieldset>
 
       <fieldset>
         <legend className={labelClass}>Location</legend>
-        <div className="grid grid-cols-[1fr_6.5rem] gap-2">
-          <label className="sr-only" htmlFor={`${ids}-near`}>
-            Near suburb
-          </label>
-          <Select
-            id={`${ids}-near`}
-            label="Near suburb"
-            value={String(filters.nearSuburbId ?? "")}
-            onChange={(value) => {
-              const nearSuburbId = toNumber(value);
-              onChange((current) => ({ ...current, nearSuburbId, radiusKm: current.radiusKm ?? 10 }));
-            }}
-            options={[
-              { value: "", label: "Anywhere" },
-              ...suburbsByState.map(([state, suburbs]): SelectGroup => ({
-                label: STATE_NAMES[state] ?? state,
-                options: suburbs.map((suburb) => ({ value: String(suburb.id), label: suburb.name })),
-              })),
-            ]}
-          />
-          <label className="sr-only" htmlFor={`${ids}-radius`}>
-            Search radius
-          </label>
-          <Select
-            id={`${ids}-radius`}
-            label="Search radius"
-            disabled={!filters.nearSuburbId}
-            value={String(filters.radiusKm ?? 10)}
-            onChange={(value) => update({ radiusKm: Number(value) })}
-            options={RADIUS_OPTIONS.map((km) => ({ value: String(km), label: `${km} km` }))}
-          />
-        </div>
+        <label className="sr-only" htmlFor={`${ids}-near`}>
+          Near suburb
+        </label>
+        <SuburbSearch
+          id={`${ids}-near`}
+          suburbs={facets?.suburbs}
+          value={filters.nearSuburbId}
+          onChange={(nearSuburbId) =>
+            onChange((current) => ({ ...current, nearSuburbId, radiusKm: current.radiusKm ?? RADIUS_KM.default }))
+          }
+        />
+        <RadiusInput
+          id={`${ids}-radius`}
+          value={filters.radiusKm ?? RADIUS_KM.default}
+          disabled={!filters.nearSuburbId}
+          onCommit={(radiusKm) => update({ radiusKm })}
+        />
       </fieldset>
 
       <div>

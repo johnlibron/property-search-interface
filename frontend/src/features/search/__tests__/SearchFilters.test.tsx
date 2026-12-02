@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { EMPTY_FILTERS, type SearchFilters as Filters } from "@/lib/search-params";
@@ -8,6 +8,12 @@ import { API, server } from "@/test/server";
 import { SearchFilters } from "../SearchFilters";
 
 const lastResult = (fn: jest.Mock) => fn.mock.results.at(-1)?.value;
+
+/** What the last onChange call does to `filters` (onChange may get an updater). */
+const lastUpdateOf = (fn: jest.Mock, filters: Filters) => {
+  const update = fn.mock.calls.at(-1)![0] as Filters | ((current: Filters) => Filters);
+  return typeof update === "function" ? update(filters) : update;
+};
 
 /** Opens the dropdown labelled `label` and clicks the option named `option`. */
 async function pick(label: string, option: string) {
@@ -37,24 +43,52 @@ it("toggles property types and shows their counts", async () => {
   expect(lastResult(onChange)).toEqual(expect.objectContaining({ propertyTypes: [] }));
 });
 
-it("sets price range and bedrooms", async () => {
+it("searches a typed price range, reading 500k and 1.5m", async () => {
   const { onChange } = setup();
-  await pick("Minimum price", "$500K");
-  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minPrice: 500000 }));
+  const min = screen.getByLabelText("Minimum price");
+  await userEvent.type(min, "500k");
+  await userEvent.tab();
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minPrice: 500_000, maxPrice: undefined }));
+  expect(min).toHaveValue("500,000");
 
-  await pick("Bedrooms", "3+");
-  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minBedrooms: 3 }));
+  await userEvent.type(screen.getByLabelText("Maximum price"), "1.5m{Enter}");
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minPrice: 500_000, maxPrice: 1_500_000 }));
 });
 
-it("disables max prices below the chosen minimum", async () => {
-  const { onChange } = setup({ ...EMPTY_FILTERS, minPrice: 1_000_000 });
-  await userEvent.click(screen.getByLabelText("Maximum price"));
-  const maxList = screen.getByRole("listbox", { name: "Maximum price" });
-  expect(within(maxList).getByRole("option", { name: "$750K" })).toHaveAttribute("aria-disabled", "true");
-  expect(within(maxList).getByRole("option", { name: "$1.5M" })).not.toHaveAttribute("aria-disabled");
+it("searches half a second after a price stops changing", async () => {
+  jest.useFakeTimers();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  const { onChange } = setup();
 
-  await userEvent.click(within(maxList).getByRole("option", { name: "$750K" }));
+  await user.type(screen.getByLabelText("Maximum price"), "900000");
+  act(() => jest.advanceTimersByTime(499));
   expect(onChange).not.toHaveBeenCalled();
+  act(() => jest.advanceTimersByTime(1));
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ maxPrice: 900_000 }));
+  jest.useRealTimers();
+});
+
+it("doesn't search with an invalid or reversed price range", async () => {
+  const { onChange } = setup();
+  const min = screen.getByLabelText("Minimum price");
+  await userEvent.type(min, "lots{Enter}");
+  expect(screen.getByText("Enter a price such as 750000, 750k or 1.5m.")).toBeInTheDocument();
+  expect(min).toHaveAttribute("aria-invalid", "true");
+
+  await userEvent.clear(min);
+  await userEvent.type(min, "2m");
+  await userEvent.type(screen.getByLabelText("Maximum price"), "1m{Enter}");
+  expect(screen.getByText("The minimum is above the maximum.")).toBeInTheDocument();
+  // Leaving the minimum searched for "2m" alone; the reversed range never goes out.
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minPrice: 2_000_000, maxPrice: undefined }));
+});
+
+it("sets the minimum bedrooms", async () => {
+  const { onChange } = setup();
+  await pick("Bedrooms", "3+");
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minBedrooms: 3 }));
 });
 
 it("debounces the text search", async () => {
@@ -83,29 +117,75 @@ it("clears filters but keeps the sort", async () => {
   expect(lastResult(onChange)).toEqual({ ...EMPTY_FILTERS, sort: "price_desc" });
 });
 
-it("searches near a suburb with a default 10 km radius, then a chosen one", async () => {
+it("searches near a suburb with a default 10 km radius, then a typed one", async () => {
   const { onChange, rerender } = setup();
-  await screen.findByText("10"); // facets (suburbs and type counts) have loaded
   expect(screen.getByLabelText("Search radius")).toBeDisabled();
 
-  await pick("Near suburb", "Richmond");
+  await userEvent.type(screen.getByRole("combobox", { name: "Near suburb" }), "rich");
+  await userEvent.click(await screen.findByRole("option", { name: /Richmond/ }));
   expect(lastResult(onChange)).toEqual(expect.objectContaining({ nearSuburbId: 1, radiusKm: 10 }));
 
   const nearRichmond = { ...EMPTY_FILTERS, nearSuburbId: 1, radiusKm: 10 };
   rerender(<SearchFilters filters={nearRichmond} onChange={onChange} />);
-  await pick("Search radius", "5 km");
-  const update = onChange.mock.calls.at(-1)![0] as (f: Filters) => Filters;
-  expect(update(nearRichmond)).toEqual(expect.objectContaining({ nearSuburbId: 1, radiusKm: 5 }));
+  const radius = screen.getByLabelText("Search radius");
+  expect(radius).toBeEnabled();
+  expect(radius).toHaveValue("10");
+
+  await userEvent.clear(radius);
+  await userEvent.type(radius, "25{Enter}");
+  expect(lastUpdateOf(onChange, nearRichmond)).toEqual(expect.objectContaining({ nearSuburbId: 1, radiusKm: 25 }));
 });
 
-it("groups the suburbs under their states, NSW first", async () => {
-  setup();
-  await screen.findByText("10");
-  await userEvent.click(screen.getByLabelText("Near suburb"));
-  const groups = within(screen.getByRole("listbox", { name: "Near suburb" })).getAllByRole("group");
-  expect(groups).toHaveLength(2);
+it("rejects a radius outside 1–100 km and puts the current one back", async () => {
+  const { onChange } = setup({ ...EMPTY_FILTERS, nearSuburbId: 1, radiusKm: 10 });
+  const radius = screen.getByLabelText("Search radius");
+  await userEvent.clear(radius);
+  await userEvent.type(radius, "250");
+  expect(screen.getByText("Enter 1–100 km.")).toBeInTheDocument();
+
+  await userEvent.tab();
+  expect(radius).toHaveValue("10");
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("narrows the suburb list as you type a name or postcode", async () => {
+  const { onChange } = setup();
+  const field = screen.getByRole("combobox", { name: "Near suburb" });
+  await userEvent.click(field);
+  const list = await screen.findByRole("listbox", { name: "Suburbs" });
+  await waitFor(() => expect(within(list).getAllByRole("option")).toHaveLength(3));
+  const groups = within(list).getAllByRole("group");
   expect(groups[0]).toHaveAccessibleName("New South Wales");
   expect(groups[1]).toHaveAccessibleName("Victoria");
-  expect(within(groups[0]).getByRole("option", { name: "Chatswood" })).toBeInTheDocument();
-  expect(within(groups[1]).getByRole("option", { name: "Richmond" })).toBeInTheDocument();
+  expect(groups[0]).toHaveTextContent("Chatswood");
+  expect(groups[1]).toHaveTextContent("Richmond");
+
+  await userEvent.type(field, "206");
+  expect(within(list).getAllByRole("option")).toHaveLength(1);
+  expect(within(list).getByRole("option")).toHaveTextContent("Chatswood2067");
+
+  await userEvent.clear(field);
+  await userEvent.type(field, "zzz");
+  expect(within(list).queryAllByRole("option")).toHaveLength(0);
+  expect(within(list).getByText("No suburbs match “zzz”")).toBeInTheDocument();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("picks a suburb with the keyboard and clears it", async () => {
+  const { onChange, rerender } = setup();
+  await screen.findByText("10"); // facets loaded
+  const field = screen.getByRole("combobox", { name: "Near suburb" });
+  await userEvent.type(field, "chats{ArrowDown}{ArrowUp}{Enter}");
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ nearSuburbId: 2 }));
+  expect(field).toHaveAttribute("aria-expanded", "false");
+
+  const nearChatswood = { ...EMPTY_FILTERS, nearSuburbId: 2, radiusKm: 10 };
+  rerender(<SearchFilters filters={nearChatswood} onChange={onChange} />);
+  expect(field).toHaveValue("Chatswood NSW");
+  await userEvent.click(screen.getByRole("button", { name: "Clear suburb" }));
+  expect(lastUpdateOf(onChange, nearChatswood)).toEqual(expect.objectContaining({ nearSuburbId: undefined }));
+
+  // Escape gives up on what was typed and shows the chosen suburb again.
+  await userEvent.type(field, "box{Escape}");
+  expect(field).toHaveValue("Chatswood NSW");
 });
