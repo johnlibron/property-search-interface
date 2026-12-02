@@ -5,7 +5,7 @@ SHELL := /bin/bash
 -include .env
 export
 
-.PHONY: help env deps down reset api-setup api api-worker api-seed api-test api-lint api-ci market
+.PHONY: help env deps down reset api-setup api api-worker api-seed api-test api-lint api-ci market web-setup web web-test web-lint web-ci
 
 help: ## List available tasks
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -47,3 +47,20 @@ api-lint: ## Run rubocop and brakeman
 
 api-ci: ## Run every backend check (lint, audit, brakeman, specs)
 	cd backend && bin/ci
+
+# ---------- Frontend (Next.js) ----------
+
+web-setup: ## Install web dependencies and create frontend/.env.local
+	cd frontend && npm ci && (test -f .env.local || cp .env.example .env.local)
+
+web: ## Run the Next.js dev server on WEB_PORT (default 3000)
+	cd frontend && npx next dev -p $(or $(WEB_PORT),3000)
+
+web-test: ## Run Jest + React Testing Library
+	cd frontend && npm test
+
+web-lint: ## Run ESLint and the TypeScript checker
+	cd frontend && npm run lint && npm run typecheck
+
+web-ci: web-lint web-test ## Every frontend check, plus a production build
+	cd frontend && npm run build

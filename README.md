@@ -76,6 +76,26 @@ Demo login (development only): `demo@example.com` / `password123`.
 | Lint and security scan | `make api-lint` |
 | Every backend check (what CI would run) | `make api-ci` |
 
+### Run the web app
+
+Needs Node.js 22.12 or newer (`frontend/.nvmrc` pins 26).
+
+```bash
+make web-setup
+```
+
+```bash
+make web
+```
+
+Open <http://localhost:3000>. The API must be running.
+
+| Task | Command |
+|---|---|
+| Tests (Jest + React Testing Library) | `make web-test` |
+| Lint and type-check | `make web-lint` |
+| Every frontend check plus a production build | `make web-ci` |
+
 ### Configuration
 
 The defaults work with `make deps`. Override them with environment variables:
@@ -88,6 +108,14 @@ The defaults work with `make deps`. Override them with environment variables:
 | `SECRET_KEY_BASE` | generated in `tmp/` outside production | Signing secret; required in production |
 | `JWT_SECRET` | `SECRET_KEY_BASE` | Signs access tokens |
 | `RATE_LIMIT_SCALE` | `1` | Multiplies every rate limit |
+
+Web app (`frontend/.env.local`, created by `make web-setup` from `frontend/.env.example`):
+
+| Variable | Default | Used for |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `http://localhost:4000` | API as the browser sees it |
+| `NEXT_PUBLIC_CABLE_URL` | `ws://localhost:4000/cable` | ActionCable WebSocket |
+| `API_INTERNAL_URL` | `http://localhost:4000` | API as the Next.js server sees it (different inside Docker) |
 
 ## API
 
