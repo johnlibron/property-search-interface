@@ -6,10 +6,11 @@ RSpec.describe "Saved searches API" do
 
   it "creates, lists, renames and deletes a saved search" do
     post "/api/v1/saved_searches", headers:, as: :json,
-      params: { saved_search: { name: "Houses near Box Hill", filters: { property_types: %w[house], near_suburb_id: create(:suburb).id, radius_km: 5 } } }
+      params: { saved_search: { name: "Houses near Box Hill", filters: { property_types: %w[house], near_suburb_ids: create_list(:suburb, 2).map(&:id), radius_km: 5 } } }
     expect(response).to have_http_status(:created)
     id = json.dig("data", "id")
     expect(json.dig("data", "filters")).to include("property_types" => %w[house], "radius_km" => 5)
+    expect(json.dig("data", "filters", "near_suburb_ids").size).to eq(2)
 
     get "/api/v1/saved_searches", headers: headers
     expect(json["data"].pluck("name")).to eq([ "Houses near Box Hill" ])

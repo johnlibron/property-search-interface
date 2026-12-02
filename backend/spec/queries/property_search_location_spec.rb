@@ -23,6 +23,19 @@ RSpec.describe PropertySearch, "location" do
     expect(search(near_suburb_id: box_hill.id, radius_km: 5).page.records).to contain_exactly(near, mid)
   end
 
+  it "searches around several suburbs at once, with the distance to the nearest" do
+    geelong = create(:suburb, name: "Geelong", state: "VIC", postcode: "3220", latitude: -38.1499, longitude: 144.3517)
+    rows = search(near_suburb_ids: [ box_hill.id, geelong.id ], radius_km: 2).page.records
+    expect(rows).to contain_exactly(near, far)
+    expect(rows.find { _1 == far }.distance_m).to be_within(100).of(880)
+    expect(search(near_suburb_ids: "#{geelong.id},#{box_hill.id}", radius_km: 2).total).to eq(2)
+  end
+
+  it "gives the same cache key whatever order the suburbs come in" do
+    other = create(:suburb)
+    expect(search(near_suburb_ids: "#{box_hill.id},#{other.id}").cache_key).to eq(search(near_suburb_ids: "#{other.id},#{box_hill.id}").cache_key)
+  end
+
   it "defaults to 10 km" do
     expect(search(near_suburb_id: box_hill.id).page.records).to contain_exactly(near, mid)
   end
@@ -42,5 +55,8 @@ RSpec.describe PropertySearch, "location" do
     expect { search(near_lat: 100, near_lng: 0) }.to raise_error(ApiError) { expect(_1.details).to have_key("near_lat") }
     expect { search(near_suburb_id: 0) }.to raise_error(ApiError) { expect(_1.details).to have_key("near_suburb_id") }
     expect { search(near_suburb_id: box_hill.id, radius_km: 101) }.to raise_error(ApiError) { expect(_1.details).to have_key("radius_km") }
+    expect { search(near_suburb_ids: "#{box_hill.id},abc") }.to raise_error(ApiError) { expect(_1.details["near_suburb_ids"]).to eq([ "must be whole numbers" ]) }
+    expect { search(near_suburb_ids: (1..11).to_a) }.to raise_error(ApiError) { expect(_1.details["near_suburb_ids"]).to eq([ "can list up to 10 suburbs" ]) }
+    expect { search(near_suburb_ids: [ box_hill.id, 0 ]) }.to raise_error(ApiError) { expect(_1.details["near_suburb_ids"]).to eq([ "contains unknown suburbs: 0" ]) }
   end
 end

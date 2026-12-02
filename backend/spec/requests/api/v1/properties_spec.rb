@@ -144,4 +144,16 @@ RSpec.describe "Properties API location search" do
     get "/api/v1/properties"
     expect(json.dig("data", 0)).not_to have_key("distance_km")
   end
+
+  it "searches near several suburbs, as a comma list or an array" do
+    box_hill = create(:suburb, latitude: -37.8189, longitude: 145.1225)
+    geelong = create(:suburb, latitude: -38.1499, longitude: 144.3517)
+    create(:property, suburb: box_hill, latitude: -37.8189, longitude: 145.1339)
+    create(:property, suburb: geelong, latitude: -38.1499, longitude: 144.3617)
+
+    get "/api/v1/properties", params: { near_suburb_ids: "#{box_hill.id},#{geelong.id}", radius_km: 2 }
+    expect(json.dig("meta", "total")).to eq(2)
+    get "/api/v1/properties", params: { near_suburb_ids: [ geelong.id ], radius_km: 2 }
+    expect(json.dig("meta", "total")).to eq(1)
+  end
 end
