@@ -227,7 +227,7 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
   - `PropertyCard` and `ResultCard` are `memo`. TanStack Query's structural sharing keeps unchanged listing objects identical, so loading page 5 or a live price change re-renders only the affected card. A test proves this and fails if `memo` is removed.
   - `WatchButton` reads its own watched flag through a TanStack `select`, so toggling one card doesn't re-render the others.
   - `renderAction` is a module-level function, so its identity never changes.
-- **Fewer requests.** Text search is debounced (300ms). Equal filters normalise to one cache key (sorted lists, defaults dropped).
+- **Fewer requests.** Text search is debounced (300ms), and typed prices and radius search 500ms after typing stops (or on Enter). Equal filters normalise to one cache key (sorted lists, defaults dropped).
 - **Server-rendered first page.** Results are in the initial HTML, and the client starts from that cache instead of fetching again. Cache Components prerender the static shell; the user menu and results stream in (`◐` partial prerender in the build output).
 - **Lean client bundle.** No component library or CSS-in-JS runtime. `@rails/actioncable` is loaded with a dynamic `import()` in the browser only.
 
@@ -236,7 +236,7 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
 | Suite | Count | What it covers |
 |---|---|---|
 | RSpec | 139 examples, ~98% line coverage | Models and database constraints, the search query (filters, sorts, every cursor edge, location, validation), every endpoint (status codes, error shapes, auth), JWT encode/decode (expiry, wrong key, `none` algorithm), refresh rotation and replay detection, rate limits, channels and connection auth, the broadcast job, change tracking (including rollback), the importer |
-| Jest + RTL | 71 tests | API client (refresh-and-retry, error mapping), URL⇄filters, auth provider (session restore, shared refresh), forms (field errors, safe redirects), filters, results (loading, empty, error/retry, load more, no re-render), watchlist (optimistic update and rollback), real-time (cache patching keeps other objects identical, toasts, malformed messages), saved searches |
+| Jest + RTL | 76 tests | API client (refresh-and-retry, error mapping), URL⇄filters, typed price range and radius (shorthand like 750k, validation, search delay), the suburb search (filtering by name or postcode, keyboard), auth provider (session restore, shared refresh), forms (field errors, safe redirects), filters, results (loading, empty, error/retry, load more, no re-render), watchlist (optimistic update and rollback), real-time (cache patching keeps other objects identical, toasts, malformed messages), saved searches |
 | Playwright | 11 tests across 8 specs | The real stack end to end, including WebSocket updates through Sidekiq and Redis. Each spec records a video in [`docs/evidence/`](evidence/) |
 
 - **N+1 queries.** Prosopite fails any request spec with an N+1. It scans per request ([#11](ISSUES.md)), and removing an eager load is confirmed to fail the suite.
