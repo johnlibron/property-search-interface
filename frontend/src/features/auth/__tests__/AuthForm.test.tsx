@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { Activity } from "react";
 import { renderWithProviders } from "@/test/render";
 import { session } from "@/test/fixtures";
 import { navigationMock, router, setSearchParams } from "@/test/next-navigation";
@@ -69,6 +70,38 @@ it("says how long to wait when sign-in is rate limited", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts. Please wait 30 seconds and try again.");
+});
+
+it("clears the error after you leave the page and come back", async () => {
+  server.use(
+    http.post(`${API}/auth/login`, () =>
+      HttpResponse.json({ error: { code: "invalid_credentials", message: "Email or password is incorrect" } }, { status: 401 }),
+    ),
+  );
+  // Next.js keeps a page you leave mounted inside a hidden <Activity>.
+  const { rerender } = renderWithProviders(
+    <Activity mode="visible">
+      <AuthForm mode="login" />
+    </Activity>,
+  );
+  await userEvent.type(screen.getByLabelText("Email"), "demo@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "wrong-password");
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+  rerender(
+    <Activity mode="hidden">
+      <AuthForm mode="login" />
+    </Activity>,
+  );
+  rerender(
+    <Activity mode="visible">
+      <AuthForm mode="login" />
+    </Activity>,
+  );
+
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(screen.getByLabelText("Email")).toHaveValue("");
 });
 
 it("shows field errors from registration", async () => {
