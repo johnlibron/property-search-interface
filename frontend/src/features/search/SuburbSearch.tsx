@@ -2,14 +2,16 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Suburb } from "@/lib/api/schemas";
+import { MAX_NEAR_SUBURBS } from "@/lib/search-params";
 import { filterSuburbs, groupByState, STATE_NAMES } from "./suburbs";
 
 type Props = {
   /** Put this on the field's <label htmlFor>. */
   id: string;
   suburbs: Suburb[] | undefined;
-  value: number | undefined;
-  onChange: (suburbId: number | undefined) => void;
+  /** Chosen suburb ids, in the order they were picked. */
+  value: number[];
+  onChange: (suburbIds: number[]) => void;
 };
 
 type Placement = { left: number; top: number; width: number; maxHeight: number };
@@ -17,28 +19,30 @@ type Placement = { left: number; top: number; width: number; maxHeight: number }
 const GAP = 4;
 const MAX_LIST_HEIGHT = 288;
 
+const suburbLabel = (suburb: Suburb) => `${suburb.name} ${suburb.state}`;
+
 /**
- * "Near suburb" as a search box: typing a suburb name or postcode narrows the
- * list below it, grouped by state. Follows the WAI-ARIA combobox pattern with
- * a list that filters as you type: arrow keys move through the matches, Enter
- * picks one, Escape closes the list and puts the chosen suburb's name back.
- * The list is position: fixed so the scrolling filter sidebar can't clip it.
+ * "Near suburbs" as a search box that picks several: typing a suburb, postcode
+ * or state narrows the list below it, grouped by state, and each pick shows as
+ * a chip under the field. Follows the WAI-ARIA combobox pattern with a
+ * multi-select list: arrow keys move through the matches, Enter adds or removes
+ * one, Escape closes the list, and Backspace in the empty field removes the
+ * last chip. The list is position: fixed so the scrolling sidebar can't clip it.
  */
 export function SuburbSearch({ id, suburbs, value, onChange }: Props) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  // null while not typing: the field then shows the chosen suburb.
-  const [query, setQuery] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [placement, setPlacement] = useState<Placement | null>(null);
 
-  const selected = suburbs?.find((suburb) => suburb.id === value);
-  const text = query ?? (selected ? `${selected.name} ${selected.state}` : "");
-  const searching = query !== null && query.trim() !== "";
-  const groups = groupByState(filterSuburbs(suburbs ?? [], searching ? query : ""));
-  // "Anywhere" (undefined) comes first until you start typing.
-  const flat: (Suburb | undefined)[] = [...(searching ? [] : [undefined]), ...groups.flatMap(([, list]) => list)];
+  const byId = new Map(suburbs?.map((suburb) => [suburb.id, suburb]));
+  const chosen = value.flatMap((suburbId) => byId.get(suburbId) ?? []);
+  const full = value.length >= MAX_NEAR_SUBURBS;
+  const searching = query.trim() !== "";
+  const groups = groupByState(filterSuburbs(suburbs ?? [], query));
+  const flat = groups.flatMap(([, list]) => list);
   const optionId = (index: number) => `${listId}-option-${index}`;
 
   const openList = (activeIndex: number) => {
@@ -48,21 +52,26 @@ export function SuburbSearch({ id, suburbs, value, onChange }: Props) {
 
   const close = () => {
     setOpen(false);
-    setQuery(null);
+    setQuery("");
   };
 
-  const choose = (index: number) => {
-    if (index < 0 || index >= flat.length) return;
-    const suburb = flat[index];
-    close();
-    if (suburb?.id !== value) onChange(suburb?.id);
+  const toggle = (suburb: Suburb | undefined) => {
+    if (!suburb) return;
+    const picked = value.includes(suburb.id);
+    if (!picked && full) return;
+    onChange(picked ? value.filter((v) => v !== suburb.id) : [...value, suburb.id]);
+    // Clear the text so the next suburb can be typed; the list stays open.
+    if (searching) {
+      setQuery("");
+      setActive(0);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
-        if (!open) openList(Math.max(flat.indexOf(selected), 0));
+        if (!open) openList(0);
         else setActive((i) => Math.min(i + 1, flat.length - 1));
         break;
       case "ArrowUp":
@@ -72,14 +81,17 @@ export function SuburbSearch({ id, suburbs, value, onChange }: Props) {
       case "Enter":
         if (open) {
           event.preventDefault();
-          choose(active);
+          toggle(flat[active]);
         }
         break;
       case "Escape":
-        if (open || query !== null) {
+        if (open || searching) {
           event.preventDefault();
           close();
         }
+        break;
+      case "Backspace":
+        if (query === "" && value.length) onChange(value.slice(0, -1));
         break;
     }
   };
@@ -108,32 +120,39 @@ export function SuburbSearch({ id, suburbs, value, onChange }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, active]);
 
-  const option = (suburb: Suburb | undefined, index: number) => (
-    <li
-      key={suburb?.id ?? "anywhere"}
-      id={optionId(index)}
-      role="option"
-      aria-selected={suburb?.id === value}
-      onClick={() => choose(index)}
-      onMouseMove={() => active !== index && setActive(index)}
-      className={`flex cursor-pointer items-baseline justify-between gap-3 px-3 py-1.5 text-sm ${
-        index === active ? "bg-orange-50 text-orange-900" : "text-slate-700"
-      } ${suburb?.id === value ? "font-medium" : ""}`}
-    >
-      {suburb ? (
-        <>
-          <span>{suburb.name}</span>
-          <span className="text-xs text-slate-400">{suburb.postcode}</span>
-        </>
-      ) : (
-        "Anywhere"
-      )}
-    </li>
-  );
+  const option = (suburb: Suburb, index: number) => {
+    const picked = value.includes(suburb.id);
+    const disabled = !picked && full;
+    return (
+      <li
+        key={suburb.id}
+        id={optionId(index)}
+        role="option"
+        aria-selected={picked}
+        aria-disabled={disabled || undefined}
+        onClick={() => toggle(suburb)}
+        onMouseMove={() => active !== index && setActive(index)}
+        className={`flex cursor-pointer items-baseline gap-2 px-3 py-1.5 text-sm ${index === active ? "bg-orange-50 text-orange-900" : "text-slate-700"} ${
+          disabled ? "cursor-not-allowed opacity-50" : ""
+        }`}
+      >
+        <span aria-hidden="true" className="w-3 shrink-0 text-orange-600">
+          {picked ? "✓" : ""}
+        </span>
+        {/* Written like an address ("Chatswood NSW 2067"), so the postcode doesn't read as a count. */}
+        <span className="flex-1">
+          <span className={picked ? "font-medium" : undefined}>{suburb.name}</span>{" "}
+          <span className="text-slate-500">
+            {suburb.state} {suburb.postcode}
+          </span>
+        </span>
+      </li>
+    );
+  };
 
-  let index = searching ? 0 : 1;
+  let index = 0;
   return (
-    <div className="relative">
+    <div>
       <input
         ref={inputRef}
         id={id}
@@ -141,44 +160,54 @@ export function SuburbSearch({ id, suburbs, value, onChange }: Props) {
         role="combobox"
         autoComplete="off"
         spellCheck={false}
-        placeholder="Suburb or postcode"
+        placeholder={chosen.length ? "Add another suburb" : "Suburb, postcode or state"}
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listId}
         aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
-        value={text}
+        value={query}
         onChange={(e) => {
           setQuery(e.target.value);
           openList(0);
         }}
-        onClick={() => (open ? setOpen(false) : openList(Math.max(flat.indexOf(selected), 0)))}
-        onFocus={(e) => e.target.select()}
+        onClick={() => (open ? setOpen(false) : openList(0))}
         onKeyDown={onKeyDown}
         onBlur={close}
-        className="mt-1 block w-full rounded-md border border-slate-300 bg-white py-2 pr-8 pl-3 text-sm placeholder:text-slate-400"
+        className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400"
       />
-      {selected && query === null && (
-        <button
-          type="button"
-          aria-label="Clear suburb"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onChange(undefined)}
-          className="absolute top-1/2 right-2 mt-0.5 -translate-y-1/2 rounded px-1 text-slate-400 hover:text-slate-700"
-        >
-          ×
-        </button>
+      {chosen.length > 0 && (
+        <ul aria-label="Chosen suburbs" className="mt-2 flex flex-wrap gap-1.5">
+          {chosen.map((suburb) => (
+            <li key={suburb.id} className="flex items-center gap-1 rounded-full bg-orange-50 py-0.5 pr-1 pl-2.5 text-xs text-orange-900">
+              {suburbLabel(suburb)}
+              <button
+                type="button"
+                aria-label={`Remove ${suburbLabel(suburb)}`}
+                onClick={() => onChange(value.filter((v) => v !== suburb.id))}
+                className="rounded-full px-1 text-orange-700 hover:bg-orange-100 hover:text-orange-900"
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <ul
         id={listId}
         role="listbox"
         aria-label="Suburbs"
+        aria-multiselectable="true"
         hidden={!open}
         // Clicking in the list mustn't blur the field before the click lands.
         onMouseDown={(e) => e.preventDefault()}
         style={placement ? { left: placement.left, top: placement.top, width: placement.width, maxHeight: placement.maxHeight } : undefined}
         className="fixed z-50 overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg"
       >
-        {!searching && option(undefined, 0)}
+        {full && (
+          <li role="presentation" className="px-3 py-1.5 text-xs text-slate-500">
+            Up to {MAX_NEAR_SUBURBS} suburbs. Remove one to add another.
+          </li>
+        )}
         {groups.map(([state, list]) => (
           <li key={state} role="presentation">
             <div id={`${listId}-${state}`} className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">

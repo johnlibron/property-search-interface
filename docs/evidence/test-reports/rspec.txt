@@ -4,6 +4,7 @@ ApplicationCable::Connection
   allows anonymous connections for public channels
   rejects an expired token
   rejects a token for a user that no longer exists
+  rejects a token whose sign-in has logged out
 
 PropertyUpdatesChannel
   streams public changes, signed in or not
@@ -84,6 +85,8 @@ PropertySearch location
   finds listings within a radius of a point, with their distance
   widens with the radius
   searches around a suburb's centre
+  searches around several suburbs at once, with the distance to the nearest
+  gives the same cache key whatever order the suburbs come in
   defaults to 10 km
   counts with the location filter applied
   combines with other filters and cursors
@@ -130,6 +133,7 @@ Auth sessions
     rejects an expired refresh token
   DELETE /api/v1/auth/logout
     revokes the refresh token and clears the cookie
+    ends the access token too, so another tab holding it is signed out
     succeeds even without a session
 
 Refresh cookie security flag
@@ -156,9 +160,14 @@ Properties API
     returns 404 for an unknown id
   GET /api/v1/properties/facets
     returns filter options with counts for visible listings
+  GET /api/v1/properties/type_counts
+    counts every type of visible listing without filters
+    follows the other filters but not the type filter itself
+    rejects invalid filters like the search does
 
 Properties API location search
   returns distance_km only on location searches
+  searches near several suburbs, as a comma list or an array
 
 Saved searches API
   creates, lists, renames and deletes a saved search
@@ -188,18 +197,24 @@ Health check
   returns 200 when the app boots
 
 Rate limiting
-  locks one account after 5 attempts in a minute, even across IPs
+  locks one account after 5 attempts in 30 seconds, even across IPs
   limits one IP trying many accounts
   resets after the window
   limits registrations per IP
   limits watchlist writes per user, not per IP
 
 Auth::AccessToken
-  round-trips the user id
+  round-trips the user and session ids
   rejects an expired token
   rejects a token signed with another secret
   rejects a token that isn't an access token
+  rejects a token without a session id
   rejects the 'none' algorithm
+  .authenticate!
+    returns the user while the sign-in is active
+    stays valid after the refresh token rotates
+    rejects the token once that sign-in has logged out
+    keeps other sign-ins of the same user working
 
 Market::Simulator
   drops the price by 2-8%, rounded to $1,000
@@ -207,9 +222,9 @@ Market::Simulator
   picks a random visible listing when none is given
   rejects unknown changes
 
-Finished in 3.42 seconds (files took 1.68 seconds to load)
-139 examples, 0 failures
+Finished in 3.24 seconds (files took 1.15 seconds to load)
+152 examples, 0 failures
 
 Coverage report generated for RSpec to coverage/index.html
-Line coverage: 619 / 630 (98.25%)
-Branch coverage: 135 / 155 (87.09%)
+Line coverage: 643 / 654 (98.31%)
+Branch coverage: 145 / 167 (86.82%)

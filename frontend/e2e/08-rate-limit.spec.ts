@@ -1,15 +1,15 @@
-import { beat, expect, signUp, test } from "./fixtures";
+import { beat, expect, randomIp, signUp, test } from "./fixtures";
 
-test("repeated failed logins are rate limited", async ({ page, ip, browser }) => {
+test("repeated failed logins are rate limited", async ({ page, browser }) => {
   // Create the account from a different IP so it doesn't use up this one's limit.
   const setup = await browser.newContext();
-  const { email } = await signUp(await setup.newPage(), `${ip}9`);
+  const { email } = await signUp(await setup.newPage(), randomIp());
   await setup.close();
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
 
-  // 5 wrong passwords a minute per account are allowed...
+  // 5 wrong passwords per account in 30 seconds are allowed...
   for (let attempt = 1; attempt <= 5; attempt++) {
     await expect(page.getByLabel("Password")).toHaveValue("");
     await page.getByLabel("Password").fill(`wrong-${attempt}`);
@@ -23,7 +23,7 @@ test("repeated failed logins are rate limited", async ({ page, ip, browser }) =>
   await expect(page.getByLabel("Password")).toHaveValue("");
   await page.getByLabel("Password").fill("password123");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("You're going a bit fast. Please wait a moment and try again.");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Too many attempts. Please wait 30 seconds and try again.");
   await expect(page).toHaveURL(/\/login/);
   await beat(page, 1500);
 });

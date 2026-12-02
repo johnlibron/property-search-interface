@@ -10,21 +10,23 @@ import { SavedSearchesPanel } from "../SavedSearchesPanel";
 
 jest.mock("next/navigation", () => navigationMock);
 
-const filters = { ...EMPTY_FILTERS, propertyTypes: ["house" as const], minBedrooms: 3, nearSuburbId: 1, radiusKm: 5 };
+const filters = { ...EMPTY_FILTERS, propertyTypes: ["house" as const], minBedrooms: 3, nearSuburbIds: [1, 2], radiusKm: 5 };
 
 function backend() {
-  let searches = [
+  let searches: { id: number; name: string; filters: Record<string, string | number | number[]>; created_at: string; updated_at: string }[] = [
     { id: 1, name: "Cheap units", filters: { property_types: "apartment", max_price: 500000 }, created_at: "", updated_at: "" },
+    // Saved before several suburbs could be chosen.
+    { id: 3, name: "Near Richmond", filters: { near_suburb_id: 1, radius_km: 5 }, created_at: "", updated_at: "" },
   ];
   const posted: unknown[] = [];
   server.use(
     http.post(`${API}/auth/refresh`, () => HttpResponse.json(session())),
     http.get(`${API}/saved_searches`, () => HttpResponse.json({ data: searches })),
     http.post(`${API}/saved_searches`, async ({ request }) => {
-      const body = (await request.json()) as { saved_search: { name: string; filters: Record<string, string | number> } };
+      const body = (await request.json()) as { saved_search: { name: string; filters: Record<string, string | number | number[]> } };
       posted.push(body);
       const created = { id: 2, ...body.saved_search, created_at: "", updated_at: "" };
-      searches = [created as (typeof searches)[number], ...searches];
+      searches = [created, ...searches];
       return HttpResponse.json({ data: created }, { status: 201 });
     }),
     http.delete(`${API}/saved_searches/:id`, ({ params }) => {
@@ -39,6 +41,7 @@ it("links each saved search to its results", async () => {
   backend();
   renderWithProviders(<SavedSearchesPanel filters={EMPTY_FILTERS} />);
   expect(await screen.findByRole("link", { name: "Cheap units" })).toHaveAttribute("href", "/?max_price=500000&property_types=apartment");
+  expect(screen.getByRole("link", { name: "Near Richmond" })).toHaveAttribute("href", "/?near_suburb_ids=1&radius_km=5");
 });
 
 it("saves the current filters under a name", async () => {
@@ -53,7 +56,7 @@ it("saves the current filters under a name", async () => {
   expect(posted[0]).toEqual({
     saved_search: {
       name: "Family homes near Richmond",
-      filters: { min_bedrooms: 3, property_types: ["house"], near_suburb_id: 1, radius_km: 5 },
+      filters: { min_bedrooms: 3, property_types: ["house"], near_suburb_ids: [1, 2], radius_km: 5 },
     },
   });
   expect(screen.getByText("Search saved")).toBeInTheDocument();

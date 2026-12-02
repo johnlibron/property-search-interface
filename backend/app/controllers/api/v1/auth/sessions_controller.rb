@@ -10,9 +10,10 @@ module Api
         include ActionController::Cookies
         include RefreshCookie
 
-        # Slow down password guessing: per IP, and per account across IPs.
-        limit_requests :login_ip, to: 10, only: :create
-        limit_requests :login_email, to: 5, by: -> { params[:email].to_s.strip.downcase }, only: :create
+        # Slow down password guessing: per IP, and per account across IPs. Short
+        # windows, so someone who mistypes a few times waits seconds, not minutes.
+        limit_requests :login_ip, to: 10, within: 30.seconds, only: :create
+        limit_requests :login_email, to: 5, within: 30.seconds, by: -> { params[:email].to_s.strip.downcase }, only: :create
         limit_requests :refresh, to: 30, only: :refresh
 
         def create

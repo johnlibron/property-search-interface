@@ -13,16 +13,22 @@ export const STATE_NAMES: Record<string, string> = {
   NT: "Northern Territory",
 };
 
-/** Suburbs whose name contains the text, or whose postcode or state starts with it. */
+/**
+ * Suburbs matching every typed word, where a word matches the suburb's name
+ * (anywhere), postcode (from the start), state ("ns" for NSW) or the state's
+ * full name ("wales"). So "box hill vic", "nsw 2067" and "new south wales" all work.
+ */
 export function filterSuburbs<T extends SuburbLike>(suburbs: T[], text: string): T[] {
-  const query = text.trim().toLowerCase();
-  if (query === "") return suburbs;
-  return suburbs.filter(
-    (suburb) =>
-      suburb.name.toLowerCase().includes(query) ||
-      suburb.postcode.startsWith(query) ||
-      suburb.state.toLowerCase() === query,
-  );
+  const words = text.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (words.length === 0) return suburbs;
+  return suburbs.filter((suburb) => {
+    const name = suburb.name.toLowerCase();
+    const state = suburb.state.toLowerCase();
+    const stateName = (STATE_NAMES[suburb.state] ?? "").toLowerCase();
+    return words.every(
+      (word) => name.includes(word) || suburb.postcode.startsWith(word) || state.startsWith(word) || stateName.includes(word),
+    );
+  });
 }
 
 /** Suburbs grouped under their state, states in STATE_ORDER, suburbs A–Z. */

@@ -3,31 +3,28 @@
 import { useQuery } from "@tanstack/react-query";
 import { memo, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { PROPERTY_TYPES, SORTS, type PropertyType, type Sort } from "@/lib/api/schemas";
 import { PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
-import { activeFilterCount, EMPTY_FILTERS, RADIUS_KM, type SearchFilters as Filters } from "@/lib/search-params";
-import { facetsQueryOptions } from "./queries";
-import { PriceRangeInputs } from "./PriceRangeInputs";
+import { activeFilterCount, BEDROOMS, EMPTY_FILTERS, RADIUS_KM, type SearchFilters as Filters } from "@/lib/search-params";
+import { formatPriceInput, parseBedrooms, parsePrice } from "./number-input";
+import { facetsQueryOptions, typeCountsQueryOptions } from "./queries";
 import { RadiusInput } from "./RadiusInput";
+import { RangeInputs } from "./RangeInputs";
 import { SuburbSearch } from "./SuburbSearch";
 import type { FiltersUpdate } from "./useSearchFilters";
 
-const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
-
 type Props = { filters: Filters; onChange: (update: FiltersUpdate) => void };
 
-const selectClass = "mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm";
 const labelClass = "block text-sm font-medium text-slate-700";
-
-function toNumber(value: string) {
-  return value === "" ? undefined : Number(value);
-}
 
 export const SearchFilters = memo(function SearchFilters({ filters, onChange }: Props) {
   const ids = useId();
   const { data: facets } = useQuery(facetsQueryOptions());
-  const typeCounts = new Map(facets?.property_types.map((t) => [t.value, t.count]));
+  // Counts follow the other filters, so each one is what ticking that type would add.
+  const { data: counts } = useQuery(typeCountsQueryOptions(filters));
+  const typeCounts = new Map(counts?.map((t) => [t.value, t.count]));
 
   // Text search updates the URL 300ms after typing stops, not on every keystroke.
   const [text, setText] = useState(filters.q);
@@ -55,6 +52,16 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         : [...current.propertyTypes, type],
     }));
 
+  // Clearing also resets typed text that never became a search ("abc", a half-typed price):
+  // the typed fields remount. Each needs its own key; siblings sharing one key
+  // leave a stale copy behind when it changes.
+  const [cleared, setCleared] = useState(0);
+  const clear = () => {
+    setCleared((n) => n + 1);
+    setText("");
+    onChange({ ...EMPTY_FILTERS, sort: filters.sort });
+  };
+
   const includeSold = filters.statuses.includes("sold");
   const count = activeFilterCount(filters);
 
@@ -76,55 +83,61 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
 
       <fieldset>
         <legend className={labelClass}>Price</legend>
-        <PriceRangeInputs
-          minPrice={filters.minPrice}
-          maxPrice={filters.maxPrice}
-          onCommit={(range) => update(range)}
+        <RangeInputs
+          key={`price-${cleared}`}
+          name="price"
+          prefix="$"
+          inputMode="decimal"
+          min={filters.minPrice}
+          max={filters.maxPrice}
+          parse={parsePrice}
+          format={formatPriceInput}
+          invalidMessage="Enter a price such as 750000, 750k or 1.5m."
+          onCommit={({ min, max }) => update({ minPrice: min, maxPrice: max })}
         />
       </fieldset>
 
       <fieldset>
         <legend className={labelClass}>Location</legend>
-        <div className="mt-1">
-          <label className="sr-only" htmlFor={`${ids}-near`}>
-            Near suburb
-          </label>
-          <SuburbSearch
-            id={`${ids}-near`}
-            suburbs={facets?.suburbs}
-            value={filters.nearSuburbId}
-            onChange={(nearSuburbId) =>
-              onChange((current) => ({ ...current, nearSuburbId, radiusKm: current.radiusKm ?? RADIUS_KM.default }))
-            }
-          />
-          <RadiusInput
-            id={`${ids}-radius`}
-            value={filters.radiusKm ?? RADIUS_KM.default}
-            disabled={!filters.nearSuburbId}
-            onCommit={(radiusKm) => update({ radiusKm })}
-          />
-        </div>
+        <label className="sr-only" htmlFor={`${ids}-near`}>
+          Near suburbs
+        </label>
+        <SuburbSearch
+          key={`suburb-${cleared}`}
+          id={`${ids}-near`}
+          suburbs={facets?.suburbs}
+          value={filters.nearSuburbIds}
+          onChange={(nearSuburbIds) =>
+            onChange((current) => ({ ...current, nearSuburbIds, radiusKm: current.radiusKm ?? RADIUS_KM.default }))
+          }
+        />
+        <RadiusInput
+          key={`radius-${cleared}`}
+          id={`${ids}-radius`}
+          value={filters.radiusKm ?? RADIUS_KM.default}
+          disabled={filters.nearSuburbIds.length === 0}
+          onCommit={(radiusKm) => update({ radiusKm })}
+        />
       </fieldset>
 
-      <div>
-        <label htmlFor={`${ids}-beds`} className={labelClass}>
-          Bedrooms
-        </label>
-        <select id={`${ids}-beds`} className={selectClass} value={filters.minBedrooms ?? ""} onChange={(e) => update({ minBedrooms: toNumber(e.target.value) })}>
-          <option value="">Any</option>
-          {BEDROOM_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n}+
-            </option>
-          ))}
-        </select>
-      </div>
+      <fieldset>
+        <legend className={labelClass}>Bedrooms</legend>
+        <RangeInputs
+          key={`beds-${cleared}`}
+          name="bedrooms"
+          min={filters.minBedrooms}
+          max={filters.maxBedrooms}
+          parse={parseBedrooms}
+          invalidMessage={`Enter ${BEDROOMS.min}–${BEDROOMS.max} bedrooms, or leave it empty for any.`}
+          onCommit={({ min, max }) => update({ minBedrooms: min, maxBedrooms: max })}
+        />
+      </fieldset>
 
       <fieldset>
         <legend className={labelClass}>Property type</legend>
-        <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+        <div className="mt-2 grid grid-cols-[repeat(2,max-content)] justify-between gap-x-4 gap-y-1.5">
           {PROPERTY_TYPES.map((type) => (
-            <label key={type} className="flex items-center gap-2 text-sm text-slate-700">
+            <label key={type} className="flex min-w-0 items-center gap-1.5 text-sm text-slate-700">
               <input
                 type="checkbox"
                 className="size-4 accent-orange-600"
@@ -132,7 +145,7 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
                 onChange={() => toggleType(type)}
               />
               {PROPERTY_TYPE_LABELS[type]}
-              {typeCounts.has(type) && <span className="text-xs text-slate-400">{typeCounts.get(type)}</span>}
+              {typeCounts.has(type) && <span className="text-xs text-slate-400 tabular-nums">{typeCounts.get(type)}</span>}
             </label>
           ))}
         </div>
@@ -152,16 +165,16 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         <label htmlFor={`${ids}-sort`} className={labelClass}>
           Sort by
         </label>
-        <select id={`${ids}-sort`} className={selectClass} value={filters.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
-          {SORTS.map((s) => (
-            <option key={s} value={s}>
-              {SORT_LABELS[s]}
-            </option>
-          ))}
-        </select>
+        <Select
+          id={`${ids}-sort`}
+          label="Sort by"
+          value={filters.sort}
+          onChange={(value) => update({ sort: value as Sort })}
+          options={SORTS.map((s) => ({ value: s, label: SORT_LABELS[s] }))}
+        />
       </div>
 
-      <Button variant="secondary" className="w-full" disabled={count === 0} onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })}>
+      <Button variant="secondary" className="w-full" disabled={count === 0} onClick={clear}>
         Clear filters{count > 0 && ` (${count})`}
       </Button>
     </form>

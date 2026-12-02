@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { BEDROOMS } from "@/lib/search-params";
 
 /** How long after the last keystroke a typed number starts a search. */
 export const NUMBER_INPUT_DELAY_MS = 500;
@@ -18,11 +20,17 @@ export function parsePrice(text: string): number | undefined {
 
 export const formatPriceInput = (value: number) => value.toLocaleString("en-AU");
 
-/** A whole number of kilometres, or NaN. */
-export function parseKm(text: string): number | undefined {
+/** A whole number (kilometres, bedrooms), undefined when empty, or NaN. */
+export function parseWholeNumber(text: string): number | undefined {
   const cleaned = text.trim();
   if (cleaned === "") return undefined;
   return /^\d+$/.test(cleaned) ? Number(cleaned) : NaN;
+}
+
+/** A bedroom count: 1–20, undefined when empty, NaN for anything else. */
+export function parseBedrooms(text: string): number | undefined {
+  const n = parseWholeNumber(text);
+  return n != null && (n < BEDROOMS.min || n > BEDROOMS.max) ? NaN : n;
 }
 
 /**
@@ -43,4 +51,17 @@ export function useNumberText(
     if (parse(text) !== value) setText(value == null ? "" : format(value));
   }
   return [text, setText] as const;
+}
+
+/**
+ * Calls `commit` once `text` has stopped changing for NUMBER_INPUT_DELAY_MS.
+ * Pass every field's text in one string when several fields commit together.
+ */
+export function useCommitWhenSettled(text: string, commit: () => void) {
+  const debounced = useDebouncedValue(text, NUMBER_INPUT_DELAY_MS);
+  useEffect(() => {
+    if (debounced === text) commit();
+    // Only a settled change of the typed text should search.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
 }

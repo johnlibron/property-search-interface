@@ -19,6 +19,15 @@ export const facets = {
 
 export const facetsHandler = http.get(`${API}/properties/facets`, () => HttpResponse.json({ data: facets }));
 
+/** Type counts: 10 houses and 4 apartments, or what `counts` returns for the request URL. */
+export function typeCountsHandler(counts: (url: URL) => Record<string, number> = () => ({ house: 10, apartment: 4 }), seen: URL[] = []) {
+  return http.get(`${API}/properties/type_counts`, ({ request }) => {
+    const url = new URL(request.url);
+    seen.push(url);
+    return HttpResponse.json({ data: Object.entries(counts(url)).map(([value, count]) => ({ value, count })) });
+  });
+}
+
 /** Serves `pages` in order by cursor ("c1", "c2"…) and records every request URL. */
 export function searchHandler(pages: Property[][], seen: URL[] = []) {
   return http.get(`${API}/properties`, ({ request }) => {

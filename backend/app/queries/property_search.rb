@@ -13,7 +13,9 @@ class PropertySearch
   DEFAULT_STATUSES = %w[active under_offer].freeze
   DEFAULT_RADIUS_KM = 10
   MAX_RADIUS_KM = 100
-  LOCATION_PARAMS = %w[near_lat near_lng near_suburb_id radius_km].freeze
+  MAX_NEAR_SUBURBS = 10
+  # near_suburb_ids takes a list; near_suburb_id (one suburb) still works for older links.
+  LOCATION_PARAMS = %w[near_lat near_lng near_suburb_id near_suburb_ids radius_km].freeze
 
   # sort name => ordered [column, direction] pairs; id breaks ties so the cursor is unique
   SORTS = {
@@ -57,9 +59,21 @@ class PropertySearch
 
   def total = filtered.count
 
+  # Listings per property type, with every filter applied except the type filter
+  # itself: each count is what ticking that type would add to the results.
+  def type_counts
+    counts = apply_filters(@filters.except("property_types")).group(:property_type).count
+    Property::PROPERTY_TYPES.map { { value: _1, count: counts.fetch(_1, 0) } }
+  end
+
   # Stable key for the normalised query, used for ETags and caching.
   def cache_key
     ActiveSupport::Digest.hexdigest([ @filters, @sort, @limit, @cursor ].to_json)
+  end
+
+  # The same for type_counts, which ignore the type filter, sort and paging.
+  def type_counts_cache_key
+    ActiveSupport::Digest.hexdigest(@filters.except("property_types").to_json)
   end
 
   def first_page? = @cursor.nil?
@@ -111,24 +125,39 @@ class PropertySearch
     sort
   end
 
-  # "Within radius_km of a point": either near_lat + near_lng, or a suburb's centre.
+  # "Within radius_km of a point": either near_lat + near_lng, or the centre of
+  # any of the near_suburb_ids. Stored as [[[lat, lng], ...], radius].
   def parse_location
     return unless LOCATION_PARAMS.any? { @params[_1].present? }
 
     radius = @params["radius_km"].present? ? integer_param("radius_km", min: 1, max: MAX_RADIUS_KM) : DEFAULT_RADIUS_KM
-    lat, lng =
-      if @params["near_suburb_id"].present?
-        suburb = Suburb.find_by(id: @params["near_suburb_id"])
-        @errors["near_suburb_id"] << "is not a known suburb" unless suburb
-        suburb && [ suburb.latitude.to_f, suburb.longitude.to_f ]
+    points =
+      if @params["near_suburb_id"].present? || @params["near_suburb_ids"].present?
+        suburb_points
       elsif @params["near_lat"].present? && @params["near_lng"].present?
-        [ float_param("near_lat", -90..90), float_param("near_lng", -180..180) ]
+        lat, lng = float_param("near_lat", -90..90), float_param("near_lng", -180..180)
+        lat && lng ? [ [ lat.round(5), lng.round(5) ] ] : []
       else
-        @errors["near_lat"] << "and near_lng (or near_suburb_id) are required for a location search"
-        nil
+        @errors["near_lat"] << "and near_lng (or near_suburb_ids) are required for a location search"
+        []
       end
 
-    @filters["near"] = [ lat.round(5), lng.round(5), radius ] if lat && lng && radius
+    @filters["near"] = [ points, radius ] if points.any? && radius
+  end
+
+  # Centres of the chosen suburbs, in id order so equal searches share a cache key.
+  def suburb_points
+    field = @params["near_suburb_ids"].present? ? "near_suburb_ids" : "near_suburb_id"
+    raw = [ @params["near_suburb_id"], *Array(@params["near_suburb_ids"]) ].flat_map { _1.to_s.split(",") }.map(&:strip).compact_blank.uniq
+    ids = raw.filter_map { Integer(_1, 10, exception: false) }
+    @errors[field] << "must be whole numbers" if ids.size < raw.size
+    @errors[field] << "can list up to #{MAX_NEAR_SUBURBS} suburbs" if ids.uniq.size > MAX_NEAR_SUBURBS
+    return [] if @errors.key?(field)
+
+    suburbs = Suburb.where(id: ids).order(:id).pluck(:id, :latitude, :longitude)
+    unknown = ids - suburbs.map(&:first)
+    @errors[field] << (field == "near_suburb_id" ? "is not a known suburb" : "contains unknown suburbs: #{unknown.join(', ')}") if unknown.any?
+    suburbs.map { |_, lat, lng| [ lat.to_f.round(5), lng.to_f.round(5) ] }
   end
 
   def float_param(name, range)
@@ -151,39 +180,43 @@ class PropertySearch
   end
 
   def filtered
-    @filtered ||= begin
-      scope = @scope
-      @filters.each do |name, value|
-        scope = case name
-        when *RANGES.keys then apply_range(scope, RANGES[name], *value)
-        when "property_types" then scope.where(property_type: value)
-        when "statuses" then scope.where(status: value)
-        when "states" then scope.where(suburb_id: Suburb.where(state: value).select(:id))
-        when "suburb_id" then scope.where(suburb_id: value)
-        when "q" then scope.where("properties.address ILIKE ?", "%#{Property.sanitize_sql_like(value)}%")
-        when "near" then apply_near(scope, value.last)
-        else scope
-        end
+    @filtered ||= apply_filters(@filters)
+  end
+
+  def apply_filters(filters)
+    filters.reduce(@scope) do |scope, (name, value)|
+      case name
+      when *RANGES.keys then apply_range(scope, RANGES[name], *value)
+      when "property_types" then scope.where(property_type: value)
+      when "statuses" then scope.where(status: value)
+      when "states" then scope.where(suburb_id: Suburb.where(state: value).select(:id))
+      when "suburb_id" then scope.where(suburb_id: value)
+      when "q" then scope.where("properties.address ILIKE ?", "%#{Property.sanitize_sql_like(value)}%")
+      when "near" then apply_near(scope, *value)
+      else scope
       end
-      scope
     end
   end
 
   # earth_box is a fast, index-backed (GiST) square around the point; the
   # earth_distance check then trims its corners to an exact circle. The
-  # point expression matches index_properties_on_location exactly.
+  # point expression matches index_properties_on_location exactly. Several
+  # points are ORed, which Postgres runs as a BitmapOr of index scans.
   WITHIN_BOX_SQL = "earth_box(ll_to_earth(:lat, :lng), :meters) @> ll_to_earth(properties.latitude::float8, properties.longitude::float8)".freeze
   DISTANCE_SQL = "earth_distance(ll_to_earth(:lat, :lng), ll_to_earth(properties.latitude::float8, properties.longitude::float8))".freeze
 
-  def apply_near(scope, radius_km)
-    lat, lng, = @filters.fetch("near")
-    binds = { lat:, lng:, meters: radius_km * 1000 }
-    scope.where(WITHIN_BOX_SQL, binds).where("#{DISTANCE_SQL} <= :meters", binds)
+  def apply_near(scope, points, radius_km)
+    circles = points.map do |lat, lng|
+      Property.sanitize_sql_array([ "(#{WITHIN_BOX_SQL} AND #{DISTANCE_SQL} <= :meters)", { lat:, lng:, meters: radius_km * 1000 } ])
+    end
+    scope.where(circles.join(" OR "))
   end
 
+  # Distance to the nearest of the points.
   def distance_select
-    lat, lng, = @filters.fetch("near")
-    Property.sanitize_sql_array([ "#{DISTANCE_SQL} AS distance_m", { lat:, lng: } ])
+    points, = @filters.fetch("near")
+    distances = points.map { |lat, lng| Property.sanitize_sql_array([ DISTANCE_SQL, { lat:, lng: } ]) }
+    "LEAST(#{distances.join(', ')}) AS distance_m"
   end
 
   def apply_range(scope, column, min, max)

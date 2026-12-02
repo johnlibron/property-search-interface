@@ -18,6 +18,7 @@ Rails.application.routes.draw do
 
       resources :properties, only: %i[index show] do
         get :facets, on: :collection
+        get :type_counts, on: :collection
       end
     end
   end

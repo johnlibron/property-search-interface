@@ -17,7 +17,7 @@ module ApplicationCable
       token = request.params[:token].presence
       return nil unless token
 
-      User.find_by(id: Auth::AccessToken.decode!(token)) || reject_unauthorized_connection
+      Auth::AccessToken.authenticate!(token)
     rescue ApiError::Unauthorized
       reject_unauthorized_connection
     end

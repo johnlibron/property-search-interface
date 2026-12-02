@@ -1,10 +1,11 @@
 "use client";
 
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ChangeBadge } from "@/features/realtime/ChangeBadge";
 import type { PropertyDetail } from "@/lib/api/schemas";
-import { describePriceChange, formatPrice, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/format";
+import { describePriceChange, formatDate, formatPrice, propertyTypeLabel, STATUS_LABELS } from "@/lib/format";
 import { PropertyArt } from "./PropertyArt";
-
-const dateFormat = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium" });
+import { propertyDetailQueryOptions } from "./queries";
 
 function describeEvent(event: PropertyDetail["events"][number]) {
   if (event.kind === "price_changed" && event.from_value) {
@@ -14,15 +15,21 @@ function describeEvent(event: PropertyDetail["events"][number]) {
   return `Status changed to ${label}`;
 }
 
-export function PropertyDetailView({ initialProperty: property }: { initialProperty: PropertyDetail }) {
+/**
+ * A listing's details. The server prefetches the query; reading it from the
+ * cache means a live change (which invalidates it) refetches and re-renders the
+ * price, status and history, with the same pill the cards show.
+ */
+export function PropertyDetailView({ id }: { id: number }) {
+  const { data: property } = useSuspenseQuery(propertyDetailQueryOptions(id));
   const facts: [string, string | number | null][] = [
-    ["Type", property.category ?? PROPERTY_TYPE_LABELS[property.property_type]],
+    ["Type", propertyTypeLabel(property)],
     ["Bedrooms", property.bedrooms],
     ["Bathrooms", property.bathrooms],
     ["Car spaces", property.car_spaces],
     ["Land area", property.land_area_sqm != null ? `${property.land_area_sqm.toLocaleString("en-AU")} m²` : null],
     ["Year built", property.year_built],
-    ["Listed", dateFormat.format(new Date(property.listed_at))],
+    ["Listed", formatDate(property.listed_at)],
   ];
 
   return (
@@ -32,9 +39,12 @@ export function PropertyDetailView({ initialProperty: property }: { initialPrope
         <header>
           <p className="text-sm font-medium text-slate-500">{STATUS_LABELS[property.status]}</p>
           <h1 className="mt-1 text-2xl font-semibold">{property.address}</h1>
-          <p className="mt-2 text-3xl font-bold" data-testid="price">
-            {formatPrice(property.price)}
-          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <p className="text-3xl font-bold" data-testid="price">
+              {formatPrice(property.price)}
+            </p>
+            <ChangeBadge propertyId={property.id} />
+          </div>
         </header>
 
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -58,7 +68,7 @@ export function PropertyDetailView({ initialProperty: property }: { initialPrope
                 <li key={event.id} className="flex justify-between gap-4 border-b border-slate-100 pb-2">
                   <span>{describeEvent(event)}</span>
                   <time className="text-slate-500" dateTime={event.created_at}>
-                    {dateFormat.format(new Date(event.created_at))}
+                    {formatDate(event.created_at)}
                   </time>
                 </li>
               ))}

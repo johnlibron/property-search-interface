@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { ApiError, errorMessage } from "@/lib/api/client";
@@ -14,15 +14,30 @@ type FormState = { error: string | null; fieldErrors: Record<string, string>; va
 
 const INITIAL: FormState = { error: null, fieldErrors: {}, values: {} };
 
+/** Per-field messages from a validation failure; other errors' details (e.g. retry_after) aren't fields. */
 function fieldErrors(error: unknown): Record<string, string> {
-  if (!(error instanceof ApiError) || !error.details) return {};
+  if (!(error instanceof ApiError) || error.code !== "validation_failed" || !error.details) return {};
   return Object.fromEntries(
     Object.entries(error.details).map(([field, messages]) => [field, Array.isArray(messages) ? String(messages[0]) : String(messages)]),
   );
 }
 
-/** Login and registration share one form; React 19's useActionState tracks pending and errors. */
+/**
+ * Login and registration share one form.
+ *
+ * Next.js keeps pages you navigate away from mounted but hidden (React
+ * <Activity>), so a failed attempt's error would still be showing when you
+ * came back. Hiding a page cleans up its effects, so each time that happens
+ * the form gets a new key and starts fresh on the next visit.
+ */
 export function AuthForm({ mode }: { mode: Mode }) {
+  const [visit, setVisit] = useState(0);
+  useEffect(() => () => setVisit((n) => n + 1), []);
+  return <AuthFormContent key={visit} mode={mode} />;
+}
+
+/** React 19's useActionState tracks pending and errors. */
+function AuthFormContent({ mode }: { mode: Mode }) {
   const { login, register } = useAuth();
   const router = useRouter();
   const next = safeRedirect(useSearchParams().get("next"));

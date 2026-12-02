@@ -23,6 +23,16 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   industrial: "Industrial",
 };
 
+/**
+ * The property type as the filter names it, plus the listing's own category when that
+ * doesn't already say it: "Land · Residential Lot", but "Detached House" or "Apartment".
+ */
+export function propertyTypeLabel({ property_type, category }: { property_type: PropertyType; category: string | null }) {
+  const type = PROPERTY_TYPE_LABELS[property_type];
+  if (!category) return type;
+  return category.toLowerCase().includes(type.toLowerCase()) ? category : `${type} · ${category}`;
+}
+
 export const STATUS_LABELS: Record<Status, string> = {
   active: "For sale",
   under_offer: "Under offer",
@@ -41,6 +51,12 @@ export function describePriceChange(from: number, to: number): string {
   const pct = from ? Math.abs((diff / from) * 100).toFixed(1) : "0";
   return `${diff < 0 ? "-" : "+"}${aud.format(Math.abs(diff))} (${pct}%)`;
 }
+
+// A fixed zone, so the server (UTC) and the browser render the same date and hydration matches.
+const dateFormat = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeZone: "Australia/Sydney" });
+
+/** "3 Dec 2026", as the date in Sydney. */
+export const formatDate = (iso: string) => dateFormat.format(new Date(iso));
 
 export function formatRelativeDays(iso: string, now: Date = new Date()): string {
   const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);

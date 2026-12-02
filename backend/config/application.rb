@@ -27,10 +27,12 @@ module Backend
     # REDIS_URL has no database number; it defaults to the Docker Compose Redis.
     config.x.redis_url = ENV.fetch("REDIS_URL") { "redis://localhost:#{ENV.fetch("REDIS_PORT", 6380)}" }
 
-    # Redis-backed cache: facets, rate-limit counters.
+    # Redis-backed cache: facets, type counts, rate-limit counters. Namespaced per
+    # environment (like ActionCable's channel_prefix): the dev server and the Docker
+    # stack share one Redis but not one database, so they mustn't share cached results.
     config.cache_store = :redis_cache_store, {
       url: "#{config.x.redis_url}/0",
-      namespace: "property_search:cache",
+      namespace: "property_search:#{Rails.env}:cache",
       expires_in: 1.hour
     }
 

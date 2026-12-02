@@ -7,7 +7,8 @@ export const API = "http://localhost:4000";
  * localhost), so the per-IP rate limits apply per test instead of adding up
  * across the run. The real limits stay on.
  */
-function randomIp() {
+/** A valid private IP. Rails ignores an X-Forwarded-For it can't parse and counts the request against 127.0.0.1. */
+export function randomIp() {
   const n = () => Math.floor(Math.random() * 250) + 1;
   return `10.${n()}.${n()}.${n()}`;
 }
@@ -60,6 +61,13 @@ export async function marketTick(page: Page, propertyId: number, kind: "price_dr
   const response = await page.request.post(`${API}/dev/market/tick`, { data: { property_id: propertyId, kind } });
   expect(response.ok()).toBeTruthy();
   return (await response.json()).data as { id: number; price: number; status: string };
+}
+
+/** Opens a filter dropdown by its label and clicks an option, like a person would. */
+export async function choose(page: Page, label: string, option: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("listbox", { name: label }).getByRole("option", { name: option, exact: true }).click();
+  await expect(page.getByRole("combobox", { name: label })).toHaveText(option);
 }
 
 /** Small pause so a recorded video shows the result before moving on. No-op in fast runs. */

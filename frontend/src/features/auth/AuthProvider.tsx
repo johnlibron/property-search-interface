@@ -50,6 +50,20 @@ function createSessionStore() {
 type SessionStore = ReturnType<typeof createSessionStore>;
 const AuthContext = createContext<{ store: SessionStore; actions: Actions } | null>(null);
 
+/** Tabs of the app tell each other about sign-ins and sign-outs on this channel. */
+const AUTH_CHANNEL = "property-search:auth";
+type AuthBroadcast = { type: "login" } | { type: "logout" };
+
+/**
+ * Runs a refresh while holding a lock shared by every tab (Web Locks API), so
+ * two tabs never send the same refresh cookie at once. The server treats a
+ * reused refresh token as theft and revokes the whole sign-in.
+ */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !navigator.locks) return task();
+  return navigator.locks.request("property-search:refresh", task);
+}
+
 /** Renew this long before the access token expires. */
 const REFRESH_LEEWAY_MS = 60_000;
 /** Queries that belong to the signed-in user and must not outlive the session. */
@@ -95,8 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /** One refresh at a time: concurrent callers share the same request. */
   const refresh = useCallback(() => {
-    refreshing.current ??= authApi
-      .refresh()
+    refreshing.current ??= withRefreshLock(() => authApi.refresh())
       .then((session) => {
         applySession(session);
         return session.access_token;
@@ -122,14 +135,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(refreshTimer.current);
   }, [refresh]);
 
+  // Other tabs share the refresh cookie but not this tab's access token. When
+  // one signs out, end the session here too; when one signs in, pick it up.
+  const channel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const bc = new BroadcastChannel(AUTH_CHANNEL);
+    bc.onmessage = (event: MessageEvent<AuthBroadcast>) => {
+      if (event.data?.type === "logout") endSession();
+      if (event.data?.type === "login") void refresh();
+    };
+    channel.current = bc;
+    return () => {
+      bc.close();
+      channel.current = null;
+    };
+  }, [endSession, refresh]);
+  const broadcast = useCallback((message: AuthBroadcast) => channel.current?.postMessage(message), []);
+
   const login = useCallback(
     async (email: string, password: string) => {
       const session = await authApi.login(email, password);
       clearUserData();
       applySession(session);
+      broadcast({ type: "login" });
       return session.user;
     },
-    [applySession, clearUserData],
+    [applySession, clearUserData, broadcast],
   );
 
   const register = useCallback(
@@ -137,9 +169,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const session = await authApi.register(input);
       clearUserData();
       applySession(session);
+      broadcast({ type: "login" });
       return session.user;
     },
-    [applySession, clearUserData],
+    [applySession, clearUserData, broadcast],
   );
 
   const logout = useCallback(async () => {
@@ -147,8 +180,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout();
     } finally {
       endSession();
+      broadcast({ type: "logout" });
     }
-  }, [endSession]);
+  }, [endSession, broadcast]);
 
   // Stable for the life of the app: only subscribers re-render on session changes.
   const value = useMemo(() => ({ store, actions: { login, register, logout } }), [store, login, register, logout]);

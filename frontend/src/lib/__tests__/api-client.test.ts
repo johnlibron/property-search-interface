@@ -68,6 +68,19 @@ describe("apiFetch", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("tries the refresh cookie when the session ended in another tab, and gives up when that fails too", async () => {
+    const refresh = jest.fn(async () => null);
+    configureApiAuth({ getToken: () => "signed-out-elsewhere", refresh });
+    server.use(
+      http.get(`${API}/watchlist_items`, () =>
+        HttpResponse.json({ error: { code: "session_ended", message: "Your session has ended. Please sign in again." } }, { status: 401 }),
+      ),
+    );
+
+    await expect(apiFetch("/watchlist_items")).rejects.toMatchObject({ code: "session_ended" });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("does not refresh for other 401s", async () => {
     const refresh = jest.fn(async () => "fresh");
     configureApiAuth({ getToken: () => "bad", refresh });
@@ -86,6 +99,12 @@ describe("apiFetch", () => {
 describe("errorMessage", () => {
   it("explains rate limits and network failures in plain words", () => {
     expect(errorMessage(new ApiError(429, "rate_limited", "Too many"))).toMatch(/wait a moment/);
+    expect(errorMessage(new ApiError(429, "rate_limited", "Too many", { retry_after: 30 }))).toBe(
+      "Too many attempts. Please wait 30 seconds and try again.",
+    );
+    expect(errorMessage(new ApiError(429, "rate_limited", "Too many", { retry_after: 600 }))).toBe(
+      "Too many attempts. Please wait 10 minutes and try again.",
+    );
     expect(errorMessage(new TypeError("Failed to fetch"))).toMatch(/Can't reach the server/);
   });
 });

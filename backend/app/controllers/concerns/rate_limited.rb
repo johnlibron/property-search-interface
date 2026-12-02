@@ -2,7 +2,8 @@
 #
 #   limit_requests :login_ip, to: 10, by: -> { request.remote_ip }, only: :create
 #
-# Over the limit the API answers 429 with a Retry-After header. RATE_LIMIT_SCALE
+# Over the limit the API answers 429 with a Retry-After header, and the same
+# number of seconds in `details.retry_after` for the message. RATE_LIMIT_SCALE
 # multiplies every limit (for example 100 for end-to-end test runs).
 module RateLimited
   extend ActiveSupport::Concern
@@ -31,6 +32,11 @@ module RateLimited
 
   def render_rate_limited(window)
     response.set_header("Retry-After", window.to_i.to_s)
-    render_error(status: :too_many_requests, code: "rate_limited", message: "Too many requests. Please wait a moment and try again.")
+    render_error(
+      status: :too_many_requests,
+      code: "rate_limited",
+      message: "Too many requests. Please wait a moment and try again.",
+      details: { retry_after: window.to_i }
+    )
   end
 end

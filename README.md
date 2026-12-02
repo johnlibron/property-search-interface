@@ -16,15 +16,15 @@ Built for the Property Tech senior full-stack coding challenge.
 - **Infinite scroll:** cursor pagination with a virtualised list, so it stays smooth over thousands of listings.
 - **Watchlist:** save or remove any property in one click, with optimistic updates.
 - **Live updates:** price drops, offers and sales appear on screen as they happen (ActionCable). Watched properties also raise a notification.
-- **Advanced search:** listings within a radius of a suburb, and named saved searches.
+- **Advanced search:** listings within a radius of one or more suburbs, and named saved searches.
 - **Accounts:** JWT authentication with short-lived access tokens and rotating refresh tokens.
 - **Robust API:** rate limiting, HTTP caching (ETag/304) and Redis caching.
 
 ## Demo
 
-A two-minute walkthrough of the finished app, recorded in Chrome against the local stack: search with filters, infinite scroll, signing in, a radius search saved for later, the watchlist, a live price drop with its notification, and a listing's detail page.
+A two-and-a-half-minute walkthrough of the finished app, recorded in Chrome against the local stack: search with price and bedroom ranges and type counts that follow the filters, infinite scroll, signing in, a search near two suburbs saved for later, the watchlist, and live price drops on the watchlist and on an open listing page.
 
-https://github.com/user-attachments/assets/31535c94-9232-4f46-91c2-e790a6dfc420
+https://github.com/user-attachments/assets/1f1aaa88-b9a1-49ec-9b01-1a817a4b0a8d
 
 The same video is in [`docs/evidence/walkthrough.mp4`](docs/evidence/walkthrough.mp4).
 
@@ -181,10 +181,10 @@ All endpoints live under `/api/v1` and return JSON. Errors always have this shap
 | `POST /auth/register` | Creates an account (`{ user: { email, name, password } }`) and starts a session |
 | `POST /auth/login` | Starts a session (`{ email, password }`) |
 | `POST /auth/refresh` | Swaps the refresh cookie for a new access token and a new refresh cookie |
-| `DELETE /auth/logout` | Revokes the session and clears the cookie |
+| `DELETE /auth/logout` | Revokes the session (its access tokens stop working too) and clears the cookie |
 | `GET /me` | Returns the signed-in user |
 
-- **Access token:** a JWT (HS256) that lasts 15 minutes. It comes back in the response body and is sent as `Authorization: Bearer <token>`.
+- **Access token:** a JWT (HS256) that lasts 15 minutes. It comes back in the response body and is sent as `Authorization: Bearer <token>`. It names the sign-in it belongs to, so after a logout it is refused with `401 session_ended`, even in another tab.
 - **Refresh token:** a random value that lasts 30 days. It lives in an `httpOnly`, `SameSite=Strict` cookie that is only sent to `/api/v1/auth`. The database stores only its SHA-256 hash. Each refresh replaces it; if a replaced token is used again, every token from that login is revoked.
 
 ### Search
@@ -201,7 +201,7 @@ All endpoints live under `/api/v1` and return JSON. Errors always have this shap
 | `statuses` | `sold` | Defaults to `active,under_offer` |
 | `states`, `suburb_id` | `VIC`, `12` | |
 | `sort` | `price_asc` | `newest` (default), `price_asc`, `price_desc` |
-| `near_suburb_id` or `near_lat` + `near_lng`, with `radius_km` | `12`, `5` | Within `radius_km` (1–100, default 10) of a suburb's centre or a point. Results then include `distance_km` |
+| `near_suburb_ids` or `near_lat` + `near_lng`, with `radius_km` | `12,31`, `5` | Within `radius_km` (1–100, default 10) of any of up to 10 suburbs' centres, or of a point. Results then include `distance_km` to the nearest. `near_suburb_id` (one suburb) still works |
 | `limit`, `cursor` | `20` | Up to 50 per page; pass `meta.next_cursor` to get the next page |
 
 ```json
@@ -245,13 +245,13 @@ Names are unique per user (ignoring case). Each user can save up to 50 searches.
 
 ### Rate limits
 
-Counted in Redis using Rails 8's built-in `rate_limit`. Over a limit the API returns `429` with a `rate_limited` error and a `Retry-After` header.
+Counted in Redis using Rails 8's built-in `rate_limit`. Over a limit the API returns `429` with a `rate_limited` error, a `Retry-After` header and the wait in seconds in `details.retry_after`.
 
 | Scope | Limit |
 |---|---|
 | Any endpoint, per user (or per IP when signed out) | 300 / minute |
-| Login, per IP | 10 / minute |
-| Login, per email (across IPs) | 5 / minute |
+| Login, per IP | 10 / 30 seconds |
+| Login, per email (across IPs) | 5 / 30 seconds |
 | Registration, per IP | 5 / 10 minutes |
 | Token refresh, per IP | 30 / minute |
 | Watchlist add/remove, per user | 60 / minute |
@@ -282,6 +282,15 @@ To see it working, follow [Simulating the market](#simulating-the-market).
 Nothing in the seed data changes on its own, so the live updates need something to change listings. The market simulator changes a listing with a normal `update!`, the same way an agent's edit or a listings feed would. The change is recorded as a `PropertyEvent`, broadcast by the worker and shown in the browser exactly as a real one would be.
 
 Before you start, the API, the Sidekiq worker and the web app must be running: `make api`, `make api-worker` and `make web` locally, or `make up` in Docker. Without the worker, changes are saved but never reach the browser.
+
+The commands below are for the local setup. With the Docker stack, run them inside the worker container instead, from the repository root:
+
+```bash
+docker compose exec worker bin/rails market:simulate INTERVAL=2
+docker compose exec worker bin/rails market:tick PROPERTY_ID=123 KIND=price_drop
+```
+
+`make market` and a local `bin/rails market:tick` change the development database, which the Docker stack doesn't use, so nothing would show at <http://localhost:3000>.
 
 ### Random changes
 
@@ -343,9 +352,9 @@ docker compose exec worker bin/rails market:tick PROPERTY_ID=123 KIND=sold
 
 | Suite | Command | What |
 |---|---|---|
-| RSpec | `make api-test` | 139 examples, ~98% line coverage. Fails on any N+1 query (Prosopite) |
-| Jest + React Testing Library | `make web-test` | 76 tests, API mocked over the network with MSW |
-| Playwright | `make e2e` | 11 end-to-end tests against the real stack (needs `make deps`; Playwright starts the API, worker and web app) |
+| RSpec | `make api-test` | 152 examples, ~98% line coverage. Fails on any N+1 query (Prosopite) |
+| Jest + React Testing Library | `make web-test` | 99 tests, API mocked over the network with MSW |
+| Playwright | `make e2e` | 12 end-to-end tests against the real stack (needs `make deps`; Playwright starts the API, worker and web app) |
 | Evidence videos | `make evidence` | Re-records one MP4 per feature into `docs/evidence/` |
 | Query plans | `make perf` | `EXPLAIN ANALYZE` of each search on a 200,000-listing copy |
 
@@ -353,7 +362,7 @@ docker compose exec worker bin/rails market:tick PROPERTY_ID=123 KIND=sold
 
 The latest Playwright run, against the real API, worker and a production build of the web app:
 
-![Playwright run: 11 tests passed](docs/evidence/e2e-run.png)
+![Playwright run: 12 tests passed](docs/evidence/e2e-run.png)
 
 ## Documentation
 

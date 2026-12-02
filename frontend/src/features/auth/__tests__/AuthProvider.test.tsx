@@ -80,3 +80,26 @@ it("shares one refresh between concurrent expired requests", async () => {
   await Promise.all([apiFetch("/me"), apiFetch("/me"), apiFetch("/me")]);
   expect(refreshCalls).toBe(2); // the initial restore + one shared refresh
 });
+
+it("signs out when another tab signs out, and back in when another tab signs in", async () => {
+  let signedIn = true;
+  server.use(
+    http.post(`${API}/auth/refresh`, () =>
+      signedIn
+        ? HttpResponse.json(session())
+        : HttpResponse.json({ error: { code: "refresh_invalid", message: "Session expired" } }, { status: 401 }),
+    ),
+  );
+  renderWithProviders(<Probe />);
+  await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("authenticated"));
+
+  const otherTab = new BroadcastChannel("property-search:auth");
+  signedIn = false;
+  otherTab.postMessage({ type: "logout" });
+  await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("anonymous"));
+
+  signedIn = true;
+  otherTab.postMessage({ type: "login" });
+  await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("authenticated"));
+  otherTab.close();
+});

@@ -87,6 +87,7 @@ class PerfReport
 
   def run
     box_hill = Suburb.find_by!(name: "Box Hill")
+    richmond = Suburb.find_by!(name: "Richmond")
     deep_cursor = cursor_after(5_000)
 
     cases = [
@@ -94,7 +95,8 @@ class PerfReport
       [ "Filters: houses, $500k-$1.2m, 3+ bedrooms", { "property_types" => "house", "min_price" => 500_000, "max_price" => 1_200_000, "min_bedrooms" => 3 } ],
       [ "Sort by price, cheapest first", { "sort" => "price_asc" } ],
       [ "Text search in the address (\"wattle\")", { "q" => "wattle" } ],
-      [ "Within 5 km of Box Hill", { "near_suburb_id" => box_hill.id, "radius_km" => 5 } ],
+      [ "Within 5 km of Box Hill", { "near_suburb_ids" => box_hill.id, "radius_km" => 5 } ],
+      [ "Within 5 km of Box Hill or Richmond", { "near_suburb_ids" => [ box_hill.id, richmond.id ], "radius_km" => 5 } ],
       [ "Keyset page after 5,000 rows (cursor)", { "cursor" => deep_cursor } ]
     ]
 

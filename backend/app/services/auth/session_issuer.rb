@@ -39,7 +39,7 @@ module Auth
     private
 
     def build(user, record, raw)
-      Session.new(user:, access_token: AccessToken.encode(user), refresh_token: raw, refresh_expires_at: record.expires_at)
+      Session.new(user:, access_token: AccessToken.encode(user, session_id: record.family_id), refresh_token: raw, refresh_expires_at: record.expires_at)
     end
   end
 end

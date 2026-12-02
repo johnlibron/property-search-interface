@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useId } from "react";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useId } from "react";
 import { RADIUS_KM } from "@/lib/search-params";
-import { NUMBER_INPUT_DELAY_MS, parseKm, useNumberText } from "./number-input";
+import { parseWholeNumber, useCommitWhenSettled, useNumberText } from "./number-input";
 
 type Props = {
   id: string;
@@ -21,20 +20,15 @@ type Props = {
  */
 export function RadiusInput({ id, value, disabled, onCommit }: Props) {
   const errorId = useId();
-  const [text, setText] = useNumberText(value, parseKm);
-  const km = parseKm(text);
+  const [text, setText] = useNumberText(value, parseWholeNumber);
+  const km = parseWholeNumber(text);
   const valid = km != null && !Number.isNaN(km) && km >= RADIUS_KM.min && km <= RADIUS_KM.max;
 
   const commit = () => {
     if (valid && km !== value) onCommit(km);
   };
 
-  const debounced = useDebouncedValue(text, NUMBER_INPUT_DELAY_MS);
-  useEffect(() => {
-    if (debounced === text) commit();
-    // Only a settled change of the typed text should search.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced]);
+  useCommitWhenSettled(text, commit);
 
   return (
     <>

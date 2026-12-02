@@ -215,3 +215,165 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** Every Playwright run printed `⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.` The tests still passed.
 - **Cause:** The Docker stack (#16) switched the web app to `output: "standalone"`, but `npm start` and the Playwright web server still used `next start`.
 - **Fix:** `npm start` copies `public/` and `.next/static/` next to the standalone server and runs `node .next/standalone/server.js`, the same server the Docker image runs. Playwright sets `PORT=3000` instead of passing `-p 3000`.
+
+## 25. Signing out in one tab left the other tabs signed in
+
+- **Module:** Auth (found in manual testing)
+- **Symptom:** With the app open in two tabs, signing out in one left the other showing the user as signed in, and it could still add to and remove from the watchlist.
+- **Cause:** Each tab keeps its own access token in memory. Logout revoked the refresh token, but access tokens are stateless JWTs, so the API accepted the other tab's token until it expired 15 minutes later. Nothing told the other tab either.
+- **Fix:**
+  - **API:** the access token carries `sid`, its refresh token family, and every authenticated request (and the WebSocket handshake) checks that the family still has a usable token. After logout the old token gets `401 session_ended`.
+  - **Web app:** a `session_ended` response tries the refresh cookie; that fails too, so the tab signs out. Tabs also announce sign-ins and sign-outs on a `BroadcastChannel`, so the others update without waiting for a request. Refreshes run under a Web Lock, so two tabs never send the same refresh cookie at once, which the API would treat as a stolen token.
+  - **Tests:** a request spec, connection and token specs, Jest tests for both broadcasts, and a two-tab Playwright test.
+
+## 26. The sign-in error was still there after leaving the page and coming back
+
+- **Module:** Auth (found in manual testing)
+- **Symptom:** After a failed sign-in, going to Search and back to Sign in still showed the old error (for example the rate-limit message) and the old email.
+- **Cause:** With `cacheComponents`, Next.js keeps pages you leave mounted but hidden in React `<Activity>`, so the form's `useActionState` state survived the round trip.
+- **Fix:** Hiding a page runs its effects' cleanup. `AuthForm` bumps a counter there and uses it as the inner form's `key`, so each visit starts with a fresh form. A Jest test hides and shows the form inside `<Activity>`; it fails without the fix.
+
+## 27. Sign-in rate limit: a one-minute wait, with no word on how long
+
+- **Module:** Auth / rate limiting (user feedback)
+- **Symptom:** "You're going a bit fast. Please wait a moment and try again." didn't say how long to wait, and the wait was up to a minute.
+- **Cause:** Login limits used one-minute windows, and the message ignored `Retry-After`.
+- **Fix:** Login limits now use 30-second windows (10 per IP, 5 per email). The 429 body includes `details.retry_after`, and the web app shows "Too many attempts. Please wait 30 seconds and try again." While wiring this up, the new `details` turned out to be shown as form field errors, which hid the message. The form now maps only `validation_failed` details to fields, and a Jest test covers the rate-limited sign-in.
+
+## 28. Filter panel: dropdown arrows against the border, property type counts touching the next column
+
+- **Module:** Search filters (user feedback)
+- **Symptom:** The native dropdown arrows sat against the right border. In the property types, "Townhouse 421" ran into the checkbox next to it.
+- **Cause:** Browsers draw the native `<select>` arrow at the edge and ignore padding. The sidebar was 17rem, so each property type column was 109px, and "Townhouse 421" is 121px.
+- **Fix:** A shared `Select` component hides the native arrow (`appearance-none`) and draws a chevron inside the padding. The sidebar is 19rem, and the property type columns are sized to their content (`max-content`, spread apart) with at least 16px between them. The suburb list is also grouped by state (`<optgroup>`, NSW first) instead of repeating the state after every name.
+
+## 29. Filter dropdowns opened on top of the field
+
+- **Module:** Search filters (user feedback, with a screen recording)
+- **Symptom:** On macOS, opening a filter dropdown (Location, for example) covered the field itself, so you couldn't see what you were changing.
+- **Cause:** That's how a native `<select>` works on macOS: the menu opens over the field, lined up with the selected option. CSS can't move it.
+- **Fix:** `components/ui/Select.tsx` is now a custom dropdown following the WAI-ARIA "select-only combobox" pattern:
+  - **Placement:** the list opens below the field, or above it when there's more room there (Sort by, at the bottom of the panel). It is `position: fixed`, so the scrolling sidebar can't clip it, and it follows the field on scroll.
+  - **Keyboard:** focus stays on the field. Arrow keys, Home and End move through the options, skipping disabled ones. Enter or Space picks one, Escape and Tab close the list, and typing jumps to a matching option.
+  - **Screen readers:** `aria-activedescendant` tracks the highlighted option. State groups are labelled `role="group"` lists.
+  - **Tests:** Jest tests cover the dropdown itself and the filters. The Playwright tests pick options the way a person does, through a `choose()` helper.
+
+## 30. `make evidence` deleted the walkthrough video, and the rate-limit test could fail on a re-run
+
+- **Module:** E2E tests and evidence (found while re-recording the evidence)
+- **Symptom:**
+  - After `make evidence`, `docs/evidence/walkthrough.mp4` was gone.
+  - Running the suite several times within 10 minutes made the rate-limit test fail before it started: its setup registration got `429`.
+  - Separately, the saved Jest report listed no test names.
+- **Cause:**
+  - `collect-evidence.mjs` cleared every `.mp4` in `docs/evidence/` before writing the new videos, and the hand-recorded walkthrough lives there too.
+  - The rate-limit test registered its account from the IP `${ip}9`, which is often invalid (`10.11.174.1479`). Rails ignores an X-Forwarded-For it can't parse, so every run's registration counted against `127.0.0.1`, which allows 5 registrations per 10 minutes.
+  - Jest switches to a shorter reporter when it detects an agent environment.
+- **Fix:**
+  - The collector only clears the numbered per-test videos.
+  - The setup registration uses a fresh valid random IP, and the helper's comment explains why.
+  - The report is generated with `--reporters=default`.
+
+
+## 31. Price and radius only offered fixed steps, and the suburb list was long to scan
+
+- **Module:** Search filters (user feedback; the change is in #15 and reaches this PR through the stack)
+- **Symptom:** Price could only be one of nine steps ($300K, $500K, …), the radius one of five (2–50 km), and finding a suburb meant scrolling a list of every suburb.
+- **Cause:** All three were dropdowns, so any value between the steps couldn't be searched, although the API accepts any price and any radius from 1 to 100 km.
+- **Fix:**
+  - **Price** is two typed fields, Min and Max. They accept "750000", "750,000", "750k" or "1.5m", search 500ms after typing stops (or on Enter or leaving the field), tidy the number on blur, and show an error instead of searching when a price is invalid or the minimum is above the maximum.
+  - **Radius** is a typed number of kilometres (1–100). An empty or out-of-range value puts the current radius back.
+  - **Near suburb** is a search box (WAI-ARIA combobox with a list that filters as you type). A suburb name or postcode narrows the list, still grouped by state, and a clear button returns to "Anywhere". Its list is `position: fixed` like `Select`, so the sidebar can't clip it.
+  - A draggable radius slider was tried first and dropped: a typed value is quicker when you know the distance, and a slider would also need a debounce for every kilometre it passes.
+  - **Tests:** Jest covers shorthand prices, the delay, invalid and reversed ranges, the radius limits, filtering by name and postcode, and picking with the keyboard. The Playwright specs type into the fields.
+
+
+## 32. "Residential Lot" didn't seem to be one of the property types
+
+- **Module:** Search results (manual testing)
+- **Symptom:** Cards said "Residential Lot", but the property type filter has no such option.
+- **Cause:** Cards and the details page showed the listing's own category from the seed data (`asset_sub_type`) instead of the type the filter uses. Every "Residential Lot" is a **Land** listing, but nothing on the card said so.
+- **Fix:** `propertyTypeLabel` shows the filter's type, plus the category when it adds something: "Land · Residential Lot", "Retail · Shop", but "Detached House" or "Apartment" alone.
+
+## 33. Property type counts ignored the other filters
+
+- **Module:** Search filters (manual testing)
+- **Symptom:** With a search that matched 2 land listings, the panel still said House 1776, Land 337 and so on.
+- **Cause:** The counts came from `/properties/facets`, which counts every visible listing and takes no filters.
+- **Fix:** A new `GET /properties/type_counts` takes the search params and counts with every filter except the type filter itself, so each number is what ticking that type would add (the usual faceted-search rule). It's cached in Redis and has an ETag, like the facets. The web app leaves the ticked types and the sort out of the request, so ticking a type or changing the sort doesn't refetch, and it keeps the last counts on screen while new ones load. With no type ticked, the counts add up to the result total.
+
+## 34. The Docker app served counts from the dev database
+
+- **Module:** API caching (found while testing #33)
+- **Symptom:** After a Playwright run, the Docker app's type counts added up to 4150 while its own result total was 4156.
+- **Cause:** The dev server Playwright starts and the Docker stack share one Redis but use different databases. The cache namespace was the same for both, and so was the search version key, so each could serve results cached from the other's database. The facets had the same problem.
+- **Fix:** The cache namespace includes the Rails environment, as ActionCable's `channel_prefix` already did. Sidekiq still shares Redis db 2 between environments; that only matters if a dev worker runs while the Docker stack is up.
+
+## 35. Back left the search instead of undoing the last filter change
+
+- **Module:** Search filters (found while testing)
+- **Symptom:** After a few filter changes, Back went to the previous page, not the previous search, although the docs say filters in the URL work with back/forward.
+- **Cause:** `useSearchFilters` wrote changes with `router.replace`.
+- **Fix:** It uses `router.push`, so each change is a history entry. Typed fields only report a change once typing settles, so that's one entry per search, not per keystroke, and a change that leaves the URL as it was adds none. The Playwright filter test checks Back.
+
+## 36. Hand-edited URLs could break the search, and Clear left stray text
+
+- **Module:** Search filters (found while testing)
+- **Symptom:**
+  - `?min_price=900000&max_price=500000` or `?radius_km=500` showed the error state, because the API rejects them with 422.
+  - Text typed into a number field that never became a search ("abc") stayed after **Clear filters**.
+- **Cause:** `parseFilters` only checked that numbers were whole and non-negative. The number fields only reset when the URL value changed, and clearing didn't change it.
+- **Fix:** `parseFilters` drops a maximum price below the minimum, a radius outside 1–100 km and bedrooms outside 1–20, so the page shows results for the rest. Clear filters remounts the typed fields. Each field gets its own key (`suburb-1`, `radius-1`): with one shared key, React left a stale second suburb box under the new one after Clear.
+
+## 37. Bedrooms was a dropdown, and suburbs couldn't be searched by state name
+
+- **Module:** Search filters (user feedback)
+- **Symptom:** Bedrooms offered only 1+ to 5+. In the suburb search, "NSW" worked but "ns", "New South Wales" or "Box Hill VIC" (the text the field shows after picking) found nothing.
+- **Cause:** Bedrooms used the `Select` dropdown. The suburb filter matched the whole text against the name, the postcode, or exactly the state code.
+- **Fix:**
+  - **Bedrooms** is a typed field like the radius: empty means any, 1–20 searches for that many or more, and anything else shows an error and puts the current value back when you leave the field. It became Min and Max fields in [#38](#38-bedrooms-only-had-a-minimum-and-a-search-could-only-be-near-one-suburb).
+  - **Suburb search** splits the text into words, and every word must match the name, the start of the postcode, the start of the state code or part of the state's full name. "box hill vic", "nsw 2067" and "western" all work.
+
+## 38. Bedrooms only had a minimum, and a search could only be near one suburb
+
+- **Module:** Search filters (user feedback)
+- **Symptom:** Typing 1 in Bedrooms showed "or more" and found 2–4 bedroom listings, when an exact count was wanted. The location search took a single suburb.
+- **Cause:** The field only set `min_bedrooms`, though the API already took `max_bedrooms`. `near_suburb_id` was a single value all the way through.
+- **Fix:**
+  - **Bedrooms** has Min and Max fields, sharing one range component with Price. The same number in both finds exactly that many; a reversed range shows an error and isn't searched.
+  - **Location** picks up to 10 suburbs. Each one shows as a removable chip under the field. The list stays open with a tick beside each chosen suburb, and Backspace in the empty field removes the last one. The API takes `near_suburb_ids` (a comma list or an array) and ORs the circles; `near_suburb_id` still works, so older saved searches and links open as before.
+
+## 39. `make market` did nothing for the Docker stack
+
+- **Module:** Docs (found while testing live updates)
+- **Symptom:** With the app running from `make up`, `make market` printed its changes but no card changed at <http://localhost:3000>.
+- **Cause:** `make market` runs the task locally against the development database. The Docker stack runs in production mode against its own database on the same Postgres, so it never saw those changes. The README's "Simulating the market" section listed `make up` as a way to run it.
+- **Fix:** The README now gives the Docker form, `docker compose exec worker bin/rails market:simulate` (or `market:tick`), and says why the local commands don't reach the Docker app.
+
+## 40. A listing's detail page didn't update live
+
+- **Module:** Web: live updates (found while testing)
+- **Symptom:** With a listing's page open, a price drop showed on its search card but not on the page itself until a reload.
+- **Cause:** The page fetched the listing on the server and passed it to `PropertyDetailView` as a prop. Live updates invalidate the `["properties", "detail", id]` query, but nothing on the page read that query, so there was nothing to refetch.
+- **Fix:** The server fetches the listing into the query cache and hands it over with `HydrationBoundary`, like the search page. `PropertyDetailView` reads it with `useSuspenseQuery`, so a live change refetches the price, status and history, and the page shows the same "↓ $22,000" pill as the cards. A Jest test and the signed-out Playwright test cover it.
+
+## 41. Hydration error on a listing's page outside Australia
+
+- **Module:** Web: property detail (found while testing)
+- **Symptom:** The console showed React error #418 (text didn't match) on `/properties/:id`, and a history entry could read "2 Dec 2026" in the HTML but "3 Dec 2026" once the page hydrated.
+- **Cause:** Dates were formatted with `Intl.DateTimeFormat` in the machine's time zone: UTC on the server, the visitor's zone (here Asia/Manila) in the browser. Near midnight UTC they fall on different days.
+- **Fix:** `formatDate` in `lib/format.ts` always formats in `Australia/Sydney`, so the server and browser agree and the dates are Australian local dates, which suits Australian listings.
+
+## 42. The live detail-page test failed when run again
+
+- **Module:** E2E: real-time (found while re-recording the evidence)
+- **Symptom:** On the third Playwright run in a row, "anonymous visitors see public changes on search results" failed with a strict mode violation: "Price $1,736,000" matched two history entries.
+- **Cause:** The e2e database keeps its data between runs, so each run drops the price of the same first townhouse again. Two of those drops landed on the same price, and the test looked for the text anywhere in the history.
+- **Fix:** The test checks the newest history entry (the list is newest first) instead of any entry.
+
+## 43. Postcodes in the suburb list looked like listing counts
+
+- **Module:** Web: search filters (found while testing)
+- **Symptom:** The suburb list showed each postcode in small grey text at the right ("Chatswood 2067"), the same style as the counts beside the property types just below ("Industrial 9"), so 2067 read as 2,067 listings.
+- **Cause:** The postcode had the styling and position of a count.
+- **Fix:** Each option is written like an address, "Chatswood NSW 2067", with the state and postcode straight after the name in the same size, as the listing cards write it.

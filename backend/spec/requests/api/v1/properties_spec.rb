@@ -100,6 +100,37 @@ RSpec.describe "Properties API" do
       expect(data["suburbs"]).to contain_exactly(include("name" => "Richmond", "count" => 2))
     end
   end
+
+  describe "GET /api/v1/properties/type_counts" do
+    before do
+      create(:property, suburb:, property_type: "house", price: 500_000)
+      create(:property, suburb:, property_type: "house", price: 900_000)
+      create(:property, suburb:, property_type: "land", price: 300_000)
+      create(:property, :sold, suburb:, property_type: "land", price: 400_000)
+    end
+
+    let(:counts) { json["data"].to_h { [ _1["value"], _1["count"] ] } }
+
+    it "counts every type of visible listing without filters" do
+      get "/api/v1/properties/type_counts"
+
+      expect(counts).to include("house" => 2, "land" => 1, "apartment" => 0)
+      expect(counts.keys).to eq(Property::PROPERTY_TYPES)
+    end
+
+    it "follows the other filters but not the type filter itself" do
+      get "/api/v1/properties/type_counts", params: { max_price: 600_000, property_types: "house", statuses: "active,sold" }
+
+      expect(counts).to include("house" => 1, "land" => 2)
+    end
+
+    it "rejects invalid filters like the search does" do
+      get "/api/v1/properties/type_counts", params: { min_price: "lots" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json.dig("error", "code")).to eq("invalid_search")
+    end
+  end
 end
 
 RSpec.describe "Properties API location search" do
@@ -112,5 +143,17 @@ RSpec.describe "Properties API location search" do
 
     get "/api/v1/properties"
     expect(json.dig("data", 0)).not_to have_key("distance_km")
+  end
+
+  it "searches near several suburbs, as a comma list or an array" do
+    box_hill = create(:suburb, latitude: -37.8189, longitude: 145.1225)
+    geelong = create(:suburb, latitude: -38.1499, longitude: 144.3517)
+    create(:property, suburb: box_hill, latitude: -37.8189, longitude: 145.1339)
+    create(:property, suburb: geelong, latitude: -38.1499, longitude: 144.3617)
+
+    get "/api/v1/properties", params: { near_suburb_ids: "#{box_hill.id},#{geelong.id}", radius_km: 2 }
+    expect(json.dig("meta", "total")).to eq(2)
+    get "/api/v1/properties", params: { near_suburb_ids: [ geelong.id ], radius_km: 2 }
+    expect(json.dig("meta", "total")).to eq(1)
   end
 end
