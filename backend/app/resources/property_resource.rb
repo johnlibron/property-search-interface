@@ -8,5 +8,10 @@ class PropertyResource
   attribute(:latitude) { _1.latitude.to_f }
   attribute(:longitude) { _1.longitude.to_f }
 
+  # Only present on location searches.
+  attribute :distance_km, if: proc { |property| property.has_attribute?(:distance_m) } do |property|
+    (property.distance_m / 1000.0).round(1)
+  end
+
   one :suburb, resource: SuburbResource
 end

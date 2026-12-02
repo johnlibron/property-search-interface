@@ -4,6 +4,7 @@ class User < ApplicationRecord
   has_many :refresh_tokens, dependent: :delete_all
   has_many :watchlist_items, dependent: :delete_all
   has_many :watched_properties, through: :watchlist_items, source: :property
+  has_many :saved_searches, dependent: :delete_all
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :name, with: ->(name) { name.squish }

@@ -101,3 +101,16 @@ RSpec.describe "Properties API" do
     end
   end
 end
+
+RSpec.describe "Properties API location search" do
+  it "returns distance_km only on location searches" do
+    suburb = create(:suburb, latitude: -37.8189, longitude: 145.1225)
+    create(:property, suburb:, latitude: -37.8189, longitude: 145.1339)
+
+    get "/api/v1/properties", params: { near_suburb_id: suburb.id, radius_km: 5 }
+    expect(json.dig("data", 0, "distance_km")).to eq(1.0)
+
+    get "/api/v1/properties"
+    expect(json.dig("data", 0)).not_to have_key("distance_km")
+  end
+end

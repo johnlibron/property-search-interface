@@ -4,6 +4,7 @@ module Api
     class PropertiesController < BaseController
       SEARCH_PARAMS = [
         :q, :sort, :limit, :cursor, :suburb_id,
+        *PropertySearch::LOCATION_PARAMS.map(&:to_sym),
         *PropertySearch::RANGES.keys.flat_map { [ :"min_#{_1}", :"max_#{_1}" ] },
         *PropertySearch::LIST_FILTERS.keys.flat_map { [ _1.to_sym, { _1.to_sym => [] } ] }
       ].freeze
