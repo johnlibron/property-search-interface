@@ -108,7 +108,7 @@ export const watchlistItemSchema = z.object({
 export const savedSearchSchema = z.object({
   id: z.number(),
   name: z.string(),
-  filters: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.string())])),
+  filters: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.union([z.string(), z.number()]))])),
   created_at: z.string(),
   updated_at: z.string(),
 });

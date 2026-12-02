@@ -27,8 +27,8 @@ it("adds no history entry when a change leaves the search as it was", () => {
 it("applies quick successive updates on top of each other, before the URL catches up", () => {
   const { result } = renderHook(() => useSearchFilters());
   act(() => {
-    result.current.setFilters((f) => ({ ...f, nearSuburbId: 4, radiusKm: 10 }));
+    result.current.setFilters((f) => ({ ...f, nearSuburbIds: [4], radiusKm: 10 }));
     result.current.setFilters((f) => ({ ...f, radiusKm: 5 }));
   });
-  expect(router.push).toHaveBeenLastCalledWith("/?near_suburb_id=4&radius_km=5", { scroll: false });
+  expect(router.push).toHaveBeenLastCalledWith("/?near_suburb_ids=4&radius_km=5", { scroll: false });
 });

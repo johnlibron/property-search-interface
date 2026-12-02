@@ -16,7 +16,8 @@ export type SearchFilters = {
   propertyTypes: PropertyType[];
   statuses: Status[];
   sort: Sort;
-  nearSuburbId?: number;
+  /** Search within radiusKm of any of these suburbs, in the order they were picked. */
+  nearSuburbIds: number[];
   radiusKm?: number;
 };
 
@@ -27,9 +28,12 @@ export const RADIUS_KM = { min: 1, max: 100, default: 10 } as const;
 /** Bedrooms a search accepts. */
 export const BEDROOMS = { min: 1, max: 20 } as const;
 
-export const EMPTY_FILTERS: SearchFilters = { q: "", propertyTypes: [], statuses: [], sort: DEFAULT_SORT };
+/** How many suburbs one search can be near; the API accepts up to 10. */
+export const MAX_NEAR_SUBURBS = 10;
 
-type ParamSource = URLSearchParams | Record<string, string | number | string[] | undefined>;
+export const EMPTY_FILTERS: SearchFilters = { q: "", propertyTypes: [], statuses: [], sort: DEFAULT_SORT, nearSuburbIds: [] };
+
+type ParamSource = URLSearchParams | Record<string, string | number | readonly (string | number)[] | undefined>;
 
 function read(source: ParamSource, key: string): string | undefined {
   if (source instanceof URLSearchParams) return source.get(key) ?? undefined;
@@ -51,6 +55,13 @@ function list<T extends string>(value: string | undefined, allowed: readonly T[]
   return allowed.filter((v) => wanted.has(v));
 }
 
+/** Suburb ids from near_suburb_ids, or the older single near_suburb_id. */
+function suburbIds(source: ParamSource): number[] {
+  const raw = read(source, "near_suburb_ids") ?? read(source, "near_suburb_id") ?? "";
+  const ids = raw.split(",").map((v) => positiveInt(v.trim(), { min: 1 }));
+  return [...new Set(ids.filter((id) => id !== undefined))].slice(0, MAX_NEAR_SUBURBS);
+}
+
 /** Drops a maximum below the minimum: the range can't match anything and the API rejects it. */
 const unlessReversed = (min: number | undefined, max: number | undefined) => (min != null && max != null && max < min ? undefined : max);
 
@@ -69,7 +80,7 @@ export function parseFilters(source: ParamSource): SearchFilters {
     propertyTypes: list(read(source, "property_types"), PROPERTY_TYPES),
     statuses: list(read(source, "statuses"), STATUSES),
     sort: (SORTS as readonly string[]).includes(sort ?? "") ? (sort as Sort) : DEFAULT_SORT,
-    nearSuburbId: positiveInt(read(source, "near_suburb_id")),
+    nearSuburbIds: suburbIds(source),
     radiusKm: positiveInt(read(source, "radius_km"), RADIUS_KM),
   };
 }
@@ -86,8 +97,8 @@ export function toApiQuery(filters: SearchFilters): Record<string, QueryValue> {
     property_types: filters.propertyTypes.length ? filters.propertyTypes : undefined,
     statuses: filters.statuses.length ? filters.statuses : undefined,
     sort: filters.sort === DEFAULT_SORT ? undefined : filters.sort,
-    near_suburb_id: filters.nearSuburbId,
-    radius_km: filters.nearSuburbId ? filters.radiusKm : undefined,
+    near_suburb_ids: filters.nearSuburbIds.length ? filters.nearSuburbIds : undefined,
+    radius_km: filters.nearSuburbIds.length ? filters.radiusKm : undefined,
   };
   return Object.fromEntries(Object.entries(query).filter(([, v]) => v !== undefined));
 }

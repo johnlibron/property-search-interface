@@ -100,22 +100,22 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
       <fieldset>
         <legend className={labelClass}>Location</legend>
         <label className="sr-only" htmlFor={`${ids}-near`}>
-          Near suburb
+          Near suburbs
         </label>
         <SuburbSearch
           key={`suburb-${cleared}`}
           id={`${ids}-near`}
           suburbs={facets?.suburbs}
-          value={filters.nearSuburbId}
-          onChange={(nearSuburbId) =>
-            onChange((current) => ({ ...current, nearSuburbId, radiusKm: current.radiusKm ?? RADIUS_KM.default }))
+          value={filters.nearSuburbIds}
+          onChange={(nearSuburbIds) =>
+            onChange((current) => ({ ...current, nearSuburbIds, radiusKm: current.radiusKm ?? RADIUS_KM.default }))
           }
         />
         <RadiusInput
           key={`radius-${cleared}`}
           id={`${ids}-radius`}
           value={filters.radiusKm ?? RADIUS_KM.default}
-          disabled={!filters.nearSuburbId}
+          disabled={filters.nearSuburbIds.length === 0}
           onCommit={(radiusKm) => update({ radiusKm })}
         />
       </fieldset>

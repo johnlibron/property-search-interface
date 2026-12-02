@@ -62,7 +62,7 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
   await page.getByRole("button", { name: /Clear filters/ }).first().click();
   await expect(total).toHaveText(allCount);
   await expect(page.getByLabel("Minimum bedrooms")).toHaveValue("");
-  await expect(page.getByRole("combobox", { name: "Near suburb" })).toHaveCount(1);
+  await expect(page.getByRole("combobox", { name: "Near suburbs" })).toHaveCount(1);
   await beat(page);
 
   // Each change is a history entry: Back brings the cleared filters back.
