@@ -15,12 +15,6 @@ const lastUpdateOf = (fn: jest.Mock, filters: Filters) => {
   return typeof update === "function" ? update(filters) : update;
 };
 
-/** Opens the dropdown labelled `label` and clicks the option named `option`. */
-async function pick(label: string, option: string) {
-  await userEvent.click(screen.getByLabelText(label));
-  await userEvent.click(within(screen.getByRole("listbox", { name: label })).getByRole("option", { name: option }));
-}
-
 beforeEach(() =>
   server.use(facetsHandler, typeCountsHandler(), http.post(`${API}/auth/refresh`, () => HttpResponse.json({ error: { code: "x", message: "x" } }, { status: 401 }))),
 );
@@ -99,11 +93,37 @@ it("counts each type against the other filters, not the ticked types or the sort
   expect(seen.at(-1)!.search).toBe("?max_price=600000");
 });
 
+it("searches a bedrooms range, an exact count, or any when emptied", async () => {
+  const { onChange, rerender } = setup();
+  await userEvent.type(screen.getByLabelText("Minimum bedrooms"), "2");
+  await userEvent.type(screen.getByLabelText("Maximum bedrooms"), "3{Enter}");
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minBedrooms: 2, maxBedrooms: 3 }));
 
-it("sets the minimum bedrooms", async () => {
+  // The same number in both finds exactly that many.
+  await userEvent.clear(screen.getByLabelText("Minimum bedrooms"));
+  await userEvent.type(screen.getByLabelText("Minimum bedrooms"), "3{Enter}");
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minBedrooms: 3, maxBedrooms: 3 }));
+
+  const threeOnly = { ...EMPTY_FILTERS, minBedrooms: 3, maxBedrooms: 3 };
+  rerender(<SearchFilters filters={threeOnly} onChange={onChange} />);
+  await userEvent.clear(screen.getByLabelText("Minimum bedrooms"));
+  await userEvent.clear(screen.getByLabelText("Maximum bedrooms"));
+  await userEvent.tab();
+  expect(lastUpdateOf(onChange, threeOnly)).toEqual(expect.objectContaining({ minBedrooms: undefined, maxBedrooms: undefined }));
+});
+
+it("doesn't search with bedrooms outside 1–20 or a reversed range", async () => {
   const { onChange } = setup();
-  await pick("Bedrooms", "3+");
-  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minBedrooms: 3 }));
+  await userEvent.type(screen.getByLabelText("Minimum bedrooms"), "0{Enter}");
+  expect(screen.getByText("Enter 1–20 bedrooms, or leave it empty for any.")).toBeInTheDocument();
+
+  await userEvent.clear(screen.getByLabelText("Minimum bedrooms"));
+  await userEvent.type(screen.getByLabelText("Minimum bedrooms"), "4");
+  await userEvent.type(screen.getByLabelText("Maximum bedrooms"), "2{Enter}");
+  expect(screen.getByText("The minimum is above the maximum.")).toBeInTheDocument();
+  // Leaving the minimum searched for 4 bedrooms on its own; 0 and the reversed range never went out.
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(lastResult(onChange)).toEqual(expect.objectContaining({ minBedrooms: 4, maxBedrooms: undefined }));
 });
 
 it("debounces the text search", async () => {
@@ -130,6 +150,22 @@ it("clears filters but keeps the sort", async () => {
   const { onChange } = setup({ ...EMPTY_FILTERS, minBedrooms: 2, propertyTypes: ["land"], sort: "price_desc" });
   await userEvent.click(screen.getByRole("button", { name: "Clear filters (2)" }));
   expect(lastResult(onChange)).toEqual({ ...EMPTY_FILTERS, sort: "price_desc" });
+});
+
+it("clears typed text that never became a search", async () => {
+  const consoleError = jest.spyOn(console, "error");
+  setup({ ...EMPTY_FILTERS, propertyTypes: ["land"] });
+  await userEvent.type(screen.getByLabelText("Minimum bedrooms"), "lots");
+  await userEvent.type(screen.getByLabelText("Minimum price"), "abc");
+  await userEvent.click(screen.getByRole("button", { name: "Clear filters (1)" }));
+  expect(screen.getByLabelText("Minimum bedrooms")).toHaveValue("");
+  expect(screen.getByLabelText("Minimum price")).toHaveValue("");
+  expect(screen.queryByText(/Enter 1–20 bedrooms/)).not.toBeInTheDocument();
+  // Each field comes back once. Fields sharing a remount key left a stale
+  // second suburb box in the browser; React warns about it here.
+  expect(screen.getAllByRole("combobox", { name: "Near suburb" })).toHaveLength(1);
+  expect(consoleError.mock.calls.flat().join(" ")).not.toContain("two children with the same key");
+  consoleError.mockRestore();
 });
 
 it("searches near a suburb with a default 10 km radius, then a typed one", async () => {

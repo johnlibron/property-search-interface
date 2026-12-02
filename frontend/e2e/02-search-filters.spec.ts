@@ -28,9 +28,12 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
   await expect(page).toHaveURL(/max_price=1500000/);
   await beat(page);
 
-  await choose(page, "Bedrooms", "3+");
+  await page.getByLabel("Minimum bedrooms").pressSequentially("3", { delay: 80 });
+  await page.getByLabel("Maximum bedrooms").pressSequentially("4", { delay: 80 });
+  await page.getByLabel("Maximum bedrooms").press("Enter");
   await page.getByLabel(/^House/).check();
   await expect(page).toHaveURL(/min_bedrooms=3/);
+  await expect(page).toHaveURL(/max_bedrooms=4/);
   await expect(page).toHaveURL(/property_types=house/);
   await beat(page);
 
@@ -42,17 +45,30 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
   expect(shown.length).toBeGreaterThan(0);
   expect(shown.every((p) => p >= 500_000 && p <= 1_500_000)).toBe(true);
   expect(shown).toEqual([...shown].sort((a, b) => a - b));
-  for (const facts of await page.locator("article h3 + p").allTextContents()) expect(Number(facts.match(/(\d+) bed/)?.[1])).toBeGreaterThanOrEqual(3);
+  for (const facts of await page.locator("article h3 + p").allTextContents()) {
+    const beds = Number(facts.match(/(\d+) bed/)?.[1]);
+    expect(beds >= 3 && beds <= 4).toBe(true);
+  }
   await beat(page, 1500);
 
   // The URL is the search: reloading keeps every filter.
   await page.reload();
   await expect(page.getByLabel("Minimum price")).toHaveValue("500,000");
   await expect(page.getByLabel("Maximum price")).toHaveValue("1,500,000");
-  await expect(page.getByRole("combobox", { name: "Bedrooms" })).toHaveText("3+");
+  await expect(page.getByLabel("Minimum bedrooms")).toHaveValue("3");
+  await expect(page.getByLabel("Maximum bedrooms")).toHaveValue("4");
   await expect(page.getByLabel(/^House/)).toBeChecked();
 
   await page.getByRole("button", { name: /Clear filters/ }).first().click();
   await expect(total).toHaveText(allCount);
+  await expect(page.getByLabel("Minimum bedrooms")).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "Near suburb" })).toHaveCount(1);
+  await beat(page);
+
+  // Each change is a history entry: Back brings the cleared filters back.
+  await page.goBack();
+  await expect(page).toHaveURL(/min_bedrooms=3/);
+  await expect(page.getByLabel("Minimum bedrooms")).toHaveValue("3");
+  await expect(page.getByLabel(/^House/)).toBeChecked();
   await beat(page);
 });

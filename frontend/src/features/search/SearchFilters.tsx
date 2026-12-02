@@ -7,22 +7,17 @@ import { Select } from "@/components/ui/Select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { PROPERTY_TYPES, SORTS, type PropertyType, type Sort } from "@/lib/api/schemas";
 import { PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
-import { activeFilterCount, EMPTY_FILTERS, RADIUS_KM, type SearchFilters as Filters } from "@/lib/search-params";
-import { PriceRangeInputs } from "./PriceRangeInputs";
+import { activeFilterCount, BEDROOMS, EMPTY_FILTERS, RADIUS_KM, type SearchFilters as Filters } from "@/lib/search-params";
+import { formatPriceInput, parseBedrooms, parsePrice } from "./number-input";
 import { facetsQueryOptions, typeCountsQueryOptions } from "./queries";
 import { RadiusInput } from "./RadiusInput";
+import { RangeInputs } from "./RangeInputs";
 import { SuburbSearch } from "./SuburbSearch";
 import type { FiltersUpdate } from "./useSearchFilters";
-
-const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
 
 type Props = { filters: Filters; onChange: (update: FiltersUpdate) => void };
 
 const labelClass = "block text-sm font-medium text-slate-700";
-
-function toNumber(value: string) {
-  return value === "" ? undefined : Number(value);
-}
 
 export const SearchFilters = memo(function SearchFilters({ filters, onChange }: Props) {
   const ids = useId();
@@ -57,6 +52,16 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         : [...current.propertyTypes, type],
     }));
 
+  // Clearing also resets typed text that never became a search ("abc", a half-typed price):
+  // the typed fields remount. Each needs its own key; siblings sharing one key
+  // leave a stale copy behind when it changes.
+  const [cleared, setCleared] = useState(0);
+  const clear = () => {
+    setCleared((n) => n + 1);
+    setText("");
+    onChange({ ...EMPTY_FILTERS, sort: filters.sort });
+  };
+
   const includeSold = filters.statuses.includes("sold");
   const count = activeFilterCount(filters);
 
@@ -78,10 +83,17 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
 
       <fieldset>
         <legend className={labelClass}>Price</legend>
-        <PriceRangeInputs
-          minPrice={filters.minPrice}
-          maxPrice={filters.maxPrice}
-          onCommit={(range) => update(range)}
+        <RangeInputs
+          key={`price-${cleared}`}
+          name="price"
+          prefix="$"
+          inputMode="decimal"
+          min={filters.minPrice}
+          max={filters.maxPrice}
+          parse={parsePrice}
+          format={formatPriceInput}
+          invalidMessage="Enter a price such as 750000, 750k or 1.5m."
+          onCommit={({ min, max }) => update({ minPrice: min, maxPrice: max })}
         />
       </fieldset>
 
@@ -91,6 +103,7 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
           Near suburb
         </label>
         <SuburbSearch
+          key={`suburb-${cleared}`}
           id={`${ids}-near`}
           suburbs={facets?.suburbs}
           value={filters.nearSuburbId}
@@ -99,6 +112,7 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
           }
         />
         <RadiusInput
+          key={`radius-${cleared}`}
           id={`${ids}-radius`}
           value={filters.radiusKm ?? RADIUS_KM.default}
           disabled={!filters.nearSuburbId}
@@ -106,18 +120,18 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         />
       </fieldset>
 
-      <div>
-        <label htmlFor={`${ids}-beds`} className={labelClass}>
-          Bedrooms
-        </label>
-        <Select
-          id={`${ids}-beds`}
-          label="Bedrooms"
-          value={String(filters.minBedrooms ?? "")}
-          onChange={(value) => update({ minBedrooms: toNumber(value) })}
-          options={[{ value: "", label: "Any" }, ...BEDROOM_OPTIONS.map((n) => ({ value: String(n), label: `${n}+` }))]}
+      <fieldset>
+        <legend className={labelClass}>Bedrooms</legend>
+        <RangeInputs
+          key={`beds-${cleared}`}
+          name="bedrooms"
+          min={filters.minBedrooms}
+          max={filters.maxBedrooms}
+          parse={parseBedrooms}
+          invalidMessage={`Enter ${BEDROOMS.min}–${BEDROOMS.max} bedrooms, or leave it empty for any.`}
+          onCommit={({ min, max }) => update({ minBedrooms: min, maxBedrooms: max })}
         />
-      </div>
+      </fieldset>
 
       <fieldset>
         <legend className={labelClass}>Property type</legend>
@@ -160,7 +174,7 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         />
       </div>
 
-      <Button variant="secondary" className="w-full" disabled={count === 0} onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })}>
+      <Button variant="secondary" className="w-full" disabled={count === 0} onClick={clear}>
         Clear filters{count > 0 && ` (${count})`}
       </Button>
     </form>

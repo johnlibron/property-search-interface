@@ -8,6 +8,7 @@ describe("search params", () => {
       minPrice: 500000,
       maxPrice: 900000,
       minBedrooms: 3,
+      maxBedrooms: 4,
       propertyTypes: ["house" as const, "townhouse" as const],
       sort: "price_asc" as const,
       nearSuburbId: 4,
@@ -19,6 +20,17 @@ describe("search params", () => {
   it("drops invalid values instead of failing", () => {
     const filters = parseFilters({ min_price: "lots", property_types: "house,castle", sort: "random", radius_km: "-1" });
     expect(filters).toMatchObject({ minPrice: undefined, propertyTypes: ["house"], sort: "newest", radiusKm: undefined });
+  });
+
+  it("drops values the API would reject: reversed ranges, a radius or bedrooms out of range", () => {
+    expect(parseFilters({ min_price: "900000", max_price: "500000" })).toMatchObject({ minPrice: 900000, maxPrice: undefined });
+    expect(parseFilters({ min_bedrooms: "4", max_bedrooms: "2" })).toMatchObject({ minBedrooms: 4, maxBedrooms: undefined });
+    expect(parseFilters({ max_bedrooms: "21" }).maxBedrooms).toBeUndefined();
+    expect(parseFilters({ near_suburb_id: "4", radius_km: "500" }).radiusKm).toBeUndefined();
+    expect(parseFilters({ near_suburb_id: "4", radius_km: "0" }).radiusKm).toBeUndefined();
+    expect(parseFilters({ min_bedrooms: "0" }).minBedrooms).toBeUndefined();
+    expect(parseFilters({ min_bedrooms: "50" }).minBedrooms).toBeUndefined();
+    expect(parseFilters({ min_bedrooms: "20", radius_km: "100" })).toMatchObject({ minBedrooms: 20, radiusKm: 100 });
   });
 
   it("serialises equal filters identically regardless of order", () => {
