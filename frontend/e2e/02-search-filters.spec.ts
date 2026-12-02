@@ -8,12 +8,16 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
   const total = page.getByRole("region", { name: "Search results" }).locator("p").first();
   await expect(total).toContainText("properties");
   const allCount = await total.innerText();
+  const houseType = page.getByRole("search").locator("label").filter({ hasText: /^House/ });
+  const allHouses = await houseType.innerText();
   await beat(page);
 
   await page.getByLabel("Address, suburb or postcode").pressSequentially("Box Hill", { delay: 60 });
   await expect(page).toHaveURL(/q=Box\+Hill/);
   await expect(total).not.toHaveText(allCount);
   for (const address of await page.locator("article h3").allTextContents()) expect(address).toContain("Box Hill");
+  // The type counts follow the search.
+  await expect(houseType).not.toHaveText(allHouses);
   await beat(page);
 
   // Prices are typed; "500k" and "1.5m" work as well as full numbers.

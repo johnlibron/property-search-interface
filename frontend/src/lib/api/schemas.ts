@@ -80,6 +80,10 @@ export const facetsSchema = z.object({
   }),
 });
 
+export const typeCountsSchema = z.object({
+  data: z.array(z.object({ value: z.enum(PROPERTY_TYPES), count: z.number() })),
+});
+
 export const userSchema = z.object({
   id: z.number(),
   email: z.string(),

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { EMPTY_FILTERS, type SearchFilters as Filters } from "@/lib/search-params";
 import { renderWithProviders } from "@/test/render";
-import { facetsHandler } from "@/test/search-handlers";
+import { facetsHandler, typeCountsHandler } from "@/test/search-handlers";
 import { API, server } from "@/test/server";
 import { SearchFilters } from "../SearchFilters";
 
@@ -22,7 +22,7 @@ async function pick(label: string, option: string) {
 }
 
 beforeEach(() =>
-  server.use(facetsHandler, http.post(`${API}/auth/refresh`, () => HttpResponse.json({ error: { code: "x", message: "x" } }, { status: 401 }))),
+  server.use(facetsHandler, typeCountsHandler(), http.post(`${API}/auth/refresh`, () => HttpResponse.json({ error: { code: "x", message: "x" } }, { status: 401 }))),
 );
 
 // onChange receives either new filters or an updater; record what they resolve to.
@@ -84,6 +84,21 @@ it("doesn't search with an invalid or reversed price range", async () => {
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(lastResult(onChange)).toEqual(expect.objectContaining({ minPrice: 2_000_000, maxPrice: undefined }));
 });
+
+it("counts each type against the other filters, not the ticked types or the sort", async () => {
+  const seen: URL[] = [];
+  server.use(typeCountsHandler((url) => (url.searchParams.get("max_price") ? { house: 3, apartment: 1 } : { house: 10, apartment: 4 }), seen));
+  const filters = { ...EMPTY_FILTERS, propertyTypes: ["house" as const], sort: "price_asc" as const };
+  const { rerender, onChange } = setup(filters);
+  expect(await screen.findByText("10")).toBeInTheDocument();
+  expect(seen.at(-1)!.search).toBe("");
+
+  rerender(<SearchFilters filters={{ ...filters, maxPrice: 600_000 }} onChange={onChange} />);
+  expect(await screen.findByText("3")).toBeInTheDocument();
+  expect(screen.getByLabelText(/Apartment/)).toHaveAccessibleName("Apartment 1");
+  expect(seen.at(-1)!.search).toBe("?max_price=600000");
+});
+
 
 it("sets the minimum bedrooms", async () => {
   const { onChange } = setup();

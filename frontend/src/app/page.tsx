@@ -2,7 +2,7 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ResultsSkeleton } from "@/features/search/PropertyCardSkeleton";
-import { facetsQueryOptions, searchQueryOptions } from "@/features/search/queries";
+import { facetsQueryOptions, searchQueryOptions, typeCountsQueryOptions } from "@/features/search/queries";
 import { SearchView } from "@/features/search/SearchView";
 import { getQueryClient } from "@/lib/query-client";
 import { parseFilters } from "@/lib/search-params";
@@ -33,6 +33,7 @@ async function PrefetchedSearch({ searchParams }: Pick<PageProps<"/">, "searchPa
   await Promise.all([
     queryClient.prefetchInfiniteQuery(searchQueryOptions(filters, noStore)),
     queryClient.prefetchQuery(facetsQueryOptions(noStore)),
+    queryClient.prefetchQuery(typeCountsQueryOptions(filters, noStore)),
   ]);
 
   return (

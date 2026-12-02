@@ -9,7 +9,7 @@ import { PROPERTY_TYPES, SORTS, type PropertyType, type Sort } from "@/lib/api/s
 import { PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
 import { activeFilterCount, EMPTY_FILTERS, RADIUS_KM, type SearchFilters as Filters } from "@/lib/search-params";
 import { PriceRangeInputs } from "./PriceRangeInputs";
-import { facetsQueryOptions } from "./queries";
+import { facetsQueryOptions, typeCountsQueryOptions } from "./queries";
 import { RadiusInput } from "./RadiusInput";
 import { SuburbSearch } from "./SuburbSearch";
 import type { FiltersUpdate } from "./useSearchFilters";
@@ -27,7 +27,9 @@ function toNumber(value: string) {
 export const SearchFilters = memo(function SearchFilters({ filters, onChange }: Props) {
   const ids = useId();
   const { data: facets } = useQuery(facetsQueryOptions());
-  const typeCounts = new Map(facets?.property_types.map((t) => [t.value, t.count]));
+  // Counts follow the other filters, so each one is what ticking that type would add.
+  const { data: counts } = useQuery(typeCountsQueryOptions(filters));
+  const typeCounts = new Map(counts?.map((t) => [t.value, t.count]));
 
   // Text search updates the URL 300ms after typing stops, not on every keystroke.
   const [text, setText] = useState(filters.q);
