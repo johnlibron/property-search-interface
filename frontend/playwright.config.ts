@@ -59,7 +59,10 @@ export default defineConfig({
     },
     {
       name: "web",
-      command: "npm run build && npm run start -- -p 3000",
+      // `output: "standalone"` (for Docker) means `next start` isn't supported;
+      // `npm start` copies the static assets next to the standalone server and runs it.
+      command: "npm run build && npm start",
+      env: { PORT: "3000" },
       url: "http://localhost:3000",
       reuseExistingServer: !process.env.CI,
       timeout: 240_000,
