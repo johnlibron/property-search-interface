@@ -85,6 +85,19 @@ RSpec.describe "Auth sessions" do
       expect(refresh_cookie_value).to be_blank
     end
 
+    it "ends the access token too, so another tab holding it is signed out" do
+      login
+      headers = { "Authorization" => "Bearer #{json["access_token"]}" }
+      get "/api/v1/watchlist_items", headers: headers
+      expect(response).to have_http_status(:ok)
+
+      delete "/api/v1/auth/logout"
+      get "/api/v1/watchlist_items", headers: headers
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(json.dig("error", "code")).to eq("session_ended")
+    end
+
     it "succeeds even without a session" do
       delete "/api/v1/auth/logout"
       expect(response).to have_http_status(:no_content)

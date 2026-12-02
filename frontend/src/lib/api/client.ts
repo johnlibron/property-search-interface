@@ -32,6 +32,9 @@ export function configureApiAuth(hooks: AuthHooks) {
   authHooks = hooks;
 }
 
+/** 401 codes that mean "try the refresh cookie" rather than a plain failure. */
+const REFRESHABLE_CODES = new Set(["token_expired", "session_ended"]);
+
 export type QueryValue = string | number | boolean | null | undefined | readonly (string | number)[];
 
 type RequestOptions<S extends z.ZodType | undefined> = {
@@ -89,8 +92,10 @@ export async function apiFetch<S extends z.ZodType | undefined = undefined>(
 
   if (response.status === 401 && !options.anonymous && authHooks.getToken()) {
     const error = await readError(response);
-    if (error.code !== "token_expired") throw error;
+    if (!REFRESHABLE_CODES.has(error.code)) throw error;
 
+    // Expired: a refresh gets a new token. Ended (signed out in another tab):
+    // the refresh fails too, which signs this tab out.
     const fresh = await authHooks.refresh();
     if (!fresh) throw error;
     response = await send(fresh);

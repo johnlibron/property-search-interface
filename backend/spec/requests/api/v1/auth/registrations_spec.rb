@@ -9,7 +9,7 @@ RSpec.describe "POST /api/v1/auth/register" do
     expect(response).to have_http_status(:created)
     expect(json["user"]).to include("email" => "new.buyer@example.com", "name" => "New Buyer")
     expect(json).to include("token_type" => "Bearer", "expires_in" => 900)
-    expect(Auth::AccessToken.decode!(json["access_token"])).to eq(User.last.id)
+    expect(Auth::AccessToken.decode!(json["access_token"]).user_id).to eq(User.last.id)
     expect(refresh_cookie_value).to be_present
     expect(response.headers["Set-Cookie"]).to include("httponly", "samesite=strict", "path=/api/v1/auth")
   end

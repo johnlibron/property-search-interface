@@ -1,4 +1,4 @@
-import { beat, expect, test, uniqueEmail } from "./fixtures";
+import { beat, expect, signUp, test, uniqueEmail } from "./fixtures";
 
 test("register, sign out, and sign back in", async ({ page }) => {
   const email = uniqueEmail("auth");
@@ -40,4 +40,28 @@ test("register, sign out, and sign back in", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("banner").getByText("Alex Buyer")).toBeVisible();
   await beat(page);
+});
+
+test("signing out in one tab signs out the others, and signing in comes back", async ({ page, ip }) => {
+  const { email, name } = await signUp(page, ip, "Two Tabs");
+  await page.goto("/watchlist");
+  await expect(page.getByRole("banner").getByText(name)).toBeVisible();
+
+  const otherTab = await page.context().newPage();
+  await otherTab.setExtraHTTPHeaders({ "X-Forwarded-For": ip });
+  await otherTab.goto("/");
+  await expect(otherTab.getByRole("banner").getByText(name)).toBeVisible();
+
+  await otherTab.getByRole("button", { name: "Sign out" }).click();
+  await expect(otherTab.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
+  // The first tab hears about it straight away, without a reload.
+  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
+
+  await otherTab.goto("/login");
+  await otherTab.getByLabel("Email").fill(email);
+  await otherTab.getByLabel("Password").fill("password123");
+  await otherTab.getByRole("button", { name: "Sign in" }).click();
+  await expect(otherTab.getByRole("banner").getByText(name)).toBeVisible();
+  await expect(page.getByRole("banner").getByText(name)).toBeVisible();
+  await otherTab.close();
 });

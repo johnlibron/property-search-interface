@@ -2,6 +2,9 @@
 #
 #   before_action :authenticate_user!   # 401 without a valid token
 #   current_user                        # nil for anonymous requests on public endpoints
+#
+# A token whose sign-in has ended (logged out, possibly in another tab) is
+# refused with `session_ended`.
 module Authentication
   extend ActiveSupport::Concern
 
@@ -15,10 +18,7 @@ module Authentication
     return @current_user if defined?(@current_user)
 
     token = bearer_token
-    @current_user = token && User.find_by(id: Auth::AccessToken.decode!(token))
-    raise ApiError::Unauthorized.new("Invalid token", code: "token_invalid") if token && @current_user.nil?
-
-    @current_user
+    @current_user = token && Auth::AccessToken.authenticate!(token)
   end
 
   def bearer_token

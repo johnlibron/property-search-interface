@@ -16,7 +16,7 @@ RSpec.describe "GET /api/v1/me" do
   end
 
   it "tells the client when the token has expired so it can refresh" do
-    token = Auth::AccessToken.encode(user, now: 1.hour.ago)
+    token = access_token_for(user, now: 1.hour.ago)
     get "/api/v1/me", headers: { "Authorization" => "Bearer #{token}" }
     expect(json.dig("error", "code")).to eq("token_expired")
   end
