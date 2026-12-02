@@ -215,3 +215,35 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** Every Playwright run printed `⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.` The tests still passed.
 - **Cause:** The Docker stack (#16) switched the web app to `output: "standalone"`, but `npm start` and the Playwright web server still used `next start`.
 - **Fix:** `npm start` copies `public/` and `.next/static/` next to the standalone server and runs `node .next/standalone/server.js`, the same server the Docker image runs. Playwright sets `PORT=3000` instead of passing `-p 3000`.
+
+## 25. Signing out in one tab left the other tabs signed in
+
+- **Module:** Auth (found in manual testing)
+- **Symptom:** With the app open in two tabs, signing out in one left the other showing the user as signed in, and it could still add to and remove from the watchlist.
+- **Cause:** Each tab keeps its own access token in memory. Logout revoked the refresh token, but access tokens are stateless JWTs, so the API accepted the other tab's token until it expired 15 minutes later. Nothing told the other tab either.
+- **Fix:**
+  - **API:** the access token carries `sid`, its refresh token family, and every authenticated request (and the WebSocket handshake) checks that the family still has a usable token. After logout the old token gets `401 session_ended`.
+  - **Web app:** a `session_ended` response tries the refresh cookie; that fails too, so the tab signs out. Tabs also announce sign-ins and sign-outs on a `BroadcastChannel`, so the others update without waiting for a request. Refreshes run under a Web Lock, so two tabs never send the same refresh cookie at once, which the API would treat as a stolen token.
+  - **Tests:** a request spec, connection and token specs, Jest tests for both broadcasts, and a two-tab Playwright test.
+
+## 26. The sign-in error was still there after leaving the page and coming back
+
+- **Module:** Auth (found in manual testing)
+- **Symptom:** After a failed sign-in, going to Search and back to Sign in still showed the old error (for example the rate-limit message) and the old email.
+- **Cause:** With `cacheComponents`, Next.js keeps pages you leave mounted but hidden in React `<Activity>`, so the form's `useActionState` state survived the round trip.
+- **Fix:** Hiding a page runs its effects' cleanup. `AuthForm` bumps a counter there and uses it as the inner form's `key`, so each visit starts with a fresh form. A Jest test hides and shows the form inside `<Activity>`; it fails without the fix.
+
+## 27. Sign-in rate limit: a one-minute wait, with no word on how long
+
+- **Module:** Auth / rate limiting (user feedback)
+- **Symptom:** "You're going a bit fast. Please wait a moment and try again." didn't say how long to wait, and the wait was up to a minute.
+- **Cause:** Login limits used one-minute windows, and the message ignored `Retry-After`.
+- **Fix:** Login limits now use 30-second windows (10 per IP, 5 per email). The 429 body includes `details.retry_after`, and the web app shows "Too many attempts. Please wait 30 seconds and try again." While wiring this up, the new `details` turned out to be shown as form field errors, which hid the message. The form now maps only `validation_failed` details to fields, and a Jest test covers the rate-limited sign-in.
+
+## 28. Filter panel: dropdown arrows against the border, property type counts touching the next column
+
+- **Module:** Search filters (user feedback)
+- **Symptom:** The native dropdown arrows sat against the right border. In the property types, "Townhouse 421" ran into the checkbox next to it.
+- **Cause:** Browsers draw the native `<select>` arrow at the edge and ignore padding. The sidebar was 17rem, so each property type column was 109px, and "Townhouse 421" is 121px.
+- **Fix:** A shared `Select` component hides the native arrow (`appearance-none`) and draws a chevron inside the padding. The sidebar is 19rem, and the property type columns are sized to their content (`max-content`, spread apart) with at least 16px between them. The suburb list is also grouped by state (`<optgroup>`, NSW first) instead of repeating the state after every name.
+

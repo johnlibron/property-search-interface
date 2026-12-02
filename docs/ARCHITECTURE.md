@@ -128,14 +128,15 @@ The first version of these indexes led with `status` and caused full table scans
 
 ### Authentication
 
-- **Access token.** A JWT signed with HS256, lasting 15 minutes, with `sub`, `exp`, `jti` and `typ` claims. It's returned in the JSON body and sent as `Authorization: Bearer`. Decoding pins the algorithm, which rejects `alg: none`, and requires the expected claims.
+- **Access token.** A JWT signed with HS256, lasting 15 minutes, with `sub`, `sid`, `exp`, `jti` and `typ` claims. `sid` is the sign-in it belongs to (the refresh token family). It's returned in the JSON body and sent as `Authorization: Bearer`. Decoding pins the algorithm, which rejects `alg: none`, and requires the expected claims.
 - **Refresh token.**
   - **Format:** 48 random bytes. The database stores only the SHA-256 digest, so a database leak doesn't leak sessions.
   - **Delivery:** an `httpOnly`, `SameSite=Strict` cookie scoped to `/api/v1/auth`, and `Secure` whenever the request is HTTPS ([#18](ISSUES.md)).
   - **Rotation:** every refresh rotates it. If an already-rotated token is presented again (a sign of theft), the whole token family is revoked.
+- **Sign-out is immediate.** Logging out revokes the refresh token family, and every authenticated request checks that its token's `sid` still has a usable refresh token (one indexed query, joined with the user lookup). So a token held by another tab stops working at once (`401 session_ended`) instead of living out its 15 minutes ([#25](ISSUES.md)). Plain stateless JWTs can't be revoked; this keeps the short-lived token but gives up a little statelessness.
 - **Login.** Login gives the same answer for an unknown email and a wrong password, so it doesn't reveal which accounts exist.
 - **WebSocket auth.** Browsers can't set headers on a WebSocket, so the access token goes in the query string. Rails filters it from logs (`token=[FILTERED]`). Anonymous connections are allowed for the public channel; an invalid token is rejected.
-- **In the browser.** The access token lives only in memory, never in `localStorage`, so XSS can't lift a long-lived credential. A reload restores the session through the refresh cookie. One refresh is shared between concurrent requests, and the token is renewed a minute before expiry.
+- **In the browser.** The access token lives only in memory, never in `localStorage`, so XSS can't lift a long-lived credential. A reload restores the session through the refresh cookie. One refresh is shared between concurrent requests, and the token is renewed a minute before expiry. Tabs coordinate: signing out or in broadcasts on a `BroadcastChannel`, so the other tabs end or pick up the session straight away, and refreshes take a Web Lock so two tabs never send the same refresh cookie at once (which the server would treat as a replay and revoke).
 
 ### Real-time updates
 
@@ -158,13 +159,13 @@ Search responses are the same for every user (there's no per-user "watched" flag
 
 ### Rate limiting
 
-Uses Rails 8's built-in `rate_limit`, counted in Redis, and returns `429` with `Retry-After`:
+Uses Rails 8's built-in `rate_limit`, counted in Redis, and returns `429` with `Retry-After` and the same number of seconds in `details.retry_after`, so the web app can say how long to wait ("Please wait 30 seconds and try again"):
 
 | Scope | Limit | Against |
 |---|---|---|
 | Per user (or IP when signed out) | 300 / min | General abuse |
-| Login per IP | 10 / min | Password spraying |
-| Login per email | 5 / min | Brute force on one account from many IPs |
+| Login per IP | 10 / 30 s | Password spraying |
+| Login per email | 5 / 30 s | Brute force on one account from many IPs |
 | Registration per IP | 5 / 10 min | Sign-up abuse |
 | Token refresh | 30 / min | |
 | Watchlist writes per user | 60 / min | |
@@ -199,7 +200,7 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
 
 | State | Where | Why |
 |---|---|---|
-| Search filters | The URL (`?min_price=…&property_types=house`) | Shareable, survives reloads, works with back/forward, and a saved search is just a URL. URL and API use the same keys |
+| Search filters | The URL (`?min_price=…&property_types=house`) | Shareable, survives reloads, works with back/forward, and a saved search is just a URL. URL and API use the same keys. The server also reads them to render the first page of results. Major property portals do the same; keeping filters out of the URL (session storage or history state) would lose all of this. Only empty filters are left out, so a plain search stays at `/` |
 | Server data | TanStack Query | Caching, deduplication, retries (not for 4xx), infinite queries, optimistic updates |
 | Session | An external store, provided once by `AuthProvider` | Status, user and token. The context value (the store and the actions) never changes; components subscribe with `useSyncExternalStore`, so a sign-in doesn't re-render the whole tree or break streaming Suspense boundaries ([#20](ISSUES.md)) |
 | Socket state | A module-level store in `RealtimeProvider` | One value: connecting / live / offline. Only `LiveIndicator` subscribes (`useSyncExternalStore`) |
@@ -235,9 +236,9 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
 
 | Suite | Count | What it covers |
 |---|---|---|
-| RSpec | 139 examples, ~98% line coverage | Models and database constraints, the search query (filters, sorts, every cursor edge, location, validation), every endpoint (status codes, error shapes, auth), JWT encode/decode (expiry, wrong key, `none` algorithm), refresh rotation and replay detection, rate limits, channels and connection auth, the broadcast job, change tracking (including rollback), the importer |
-| Jest + RTL | 71 tests | API client (refresh-and-retry, error mapping), URL⇄filters, auth provider (session restore, shared refresh), forms (field errors, safe redirects), filters, results (loading, empty, error/retry, load more, no re-render), watchlist (optimistic update and rollback), real-time (cache patching keeps other objects identical, toasts, malformed messages), saved searches |
-| Playwright | 11 tests across 8 specs | The real stack end to end, including WebSocket updates through Sidekiq and Redis. Each spec records a video in [`docs/evidence/`](evidence/) |
+| RSpec | 146 examples, ~98% line coverage | Models and database constraints, the search query (filters, sorts, every cursor edge, location, validation), every endpoint (status codes, error shapes, auth), JWT encode/decode (expiry, wrong key, `none` algorithm, missing session id), sign-out ending access tokens, refresh rotation and replay detection, rate limits, channels and connection auth, the broadcast job, change tracking (including rollback), the importer |
+| Jest + RTL | 76 tests | API client (refresh-and-retry, error mapping), URL⇄filters, auth provider (session restore, shared refresh, sign-in and sign-out from another tab), forms (field errors, safe redirects, rate-limit wait, error cleared when you come back), filters, results (loading, empty, error/retry, load more, no re-render), watchlist (optimistic update and rollback), real-time (cache patching keeps other objects identical, toasts, malformed messages), saved searches |
+| Playwright | 12 tests across 8 specs | The real stack end to end, including WebSocket updates through Sidekiq and Redis. Each spec records a video in [`docs/evidence/`](evidence/) |
 
 - **N+1 queries.** Prosopite fails any request spec with an N+1. It scans per request ([#11](ISSUES.md)), and removing an eager load is confirmed to fail the suite.
 - **Local CI.** `make api-ci` and `make web-ci` run lint (RuboCop, ESLint), the security scan (Brakeman, bundler-audit), the type check and the tests.
