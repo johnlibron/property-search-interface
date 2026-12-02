@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_100300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_110100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "cube"
@@ -68,6 +68,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_100300) do
     t.check_constraint "kind::text = ANY (ARRAY['price_changed'::character varying, 'status_changed'::character varying]::text[])", name: "property_events_kind_valid"
   end
 
+  create_table "refresh_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "token_digest", null: false
+    t.uuid "family_id", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "revoked_at"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.index ["family_id"], name: "index_refresh_tokens_on_family_id"
+    t.index ["token_digest"], name: "index_refresh_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_refresh_tokens_on_user_id"
+  end
+
   create_table "suburbs", force: :cascade do |t|
     t.string "name", null: false
     t.string "state", limit: 3, null: false
@@ -82,6 +95,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_100300) do
     t.check_constraint "state::text = ANY (ARRAY['ACT'::character varying, 'NSW'::character varying, 'NT'::character varying, 'QLD'::character varying, 'SA'::character varying, 'TAS'::character varying, 'VIC'::character varying, 'WA'::character varying]::text[])", name: "suburbs_state_valid"
   end
 
+  create_table "users", force: :cascade do |t|
+    t.citext "email", null: false
+    t.string "password_digest", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_users_on_email", unique: true
+  end
+
   add_foreign_key "properties", "suburbs"
   add_foreign_key "property_events", "properties", on_delete: :cascade
+  add_foreign_key "refresh_tokens", "users", on_delete: :cascade
 end
