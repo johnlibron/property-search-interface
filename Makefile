@@ -5,22 +5,29 @@ SHELL := /bin/bash
 -include .env
 export
 
-.PHONY: help env deps down reset api-setup api api-worker api-seed api-test api-lint api-ci market web-setup web web-test web-lint web-ci
+.PHONY: help env deps up logs down reset api-setup api api-worker api-seed api-test api-lint api-ci market web-setup web web-test web-lint web-ci
 
 help: ## List available tasks
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-env: ## Create .env from .env.example if it doesn't exist
-	@test -f .env || cp .env.example .env
+env: ## Create .env from .env.example, with a random SECRET_KEY_BASE, if it doesn't exist
+	@test -f .env || { awk -v key="$$(openssl rand -hex 64)" '{ sub(/^SECRET_KEY_BASE=replace-me$$/, "SECRET_KEY_BASE=" key) } 1' .env.example > .env && echo "Created .env"; }
 
 deps: env ## Start Postgres and Redis in Docker
 	docker compose up -d --wait db redis
 
+up: env ## Build and run everything in Docker: Postgres, Redis, API, worker, web
+	docker compose --profile app up -d --build --wait
+	@echo "Web: http://localhost:$(or $(WEB_PORT),3000)  API: http://localhost:$(or $(API_PORT),4000)  Demo login: demo@example.com / password123"
+
+logs: ## Follow logs from the Docker stack
+	docker compose --profile app logs -f
+
 down: ## Stop all containers
-	docker compose down
+	docker compose --profile app down
 
 reset: ## Stop containers and delete their data volumes
-	docker compose down -v
+	docker compose --profile app down -v
 
 # ---------- Backend (Rails API) ----------
 

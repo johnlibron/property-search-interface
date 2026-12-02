@@ -11,8 +11,9 @@ result = Importers::PropertySalesImporter.new(
 
 puts "Suburbs: #{Suburb.count}, properties: #{result.imported}/#{result.total} (#{result.failures.size} skipped)"
 
-# Demo login for local use (documented in the README). Never created in production.
-unless Rails.env.production?
+# Demo login for local use (documented in the README). Only created in
+# production when SEED_DEMO_USER=true (the local docker compose stack).
+if !Rails.env.production? || ENV["SEED_DEMO_USER"] == "true"
   User.find_or_create_by!(email: "demo@example.com") do |user|
     user.name = "Demo Buyer"
     user.password = "password123"

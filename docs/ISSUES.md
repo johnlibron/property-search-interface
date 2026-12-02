@@ -120,13 +120,28 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Cause:** With Cache Components on, Next.js prerenders a static shell for each route. `UserMenu`, rendered in the root layout, reads the current path to build its "sign in and come back" link, and on a dynamic route that's only known at request time.
 - **Fix:** The layout wraps `UserMenu` in `<Suspense>` with a small skeleton fallback. The shell stays static and the menu streams in, as the build output shows (`◐ /properties/[id]`, partial prerender).
 
-## 16. One live update didn't reach the page (not reproduced)
+## 16. Live updates sometimes appeared late in the browser pane
 
-- **Module:** web real-time
-- **Symptom:** On the first manual test, the server logged the broadcast on both channels, but the open page showed no price change and no toast. The header still said "Live".
+- **Module:** web real-time (diagnosed during the Docker stack)
+- **Symptom:** The server broadcast a change and the page stayed the same. The next change, or any script run on the page, then made the earlier change appear. It happened in development and again on the production Docker stack.
 - **Investigation:**
-  - The real payload parsed fine against the client schema.
-  - Temporary logging in the `received` handlers, plus a clean page load, showed messages arriving and being applied.
-  - Three more changes in a row after a hard reload all updated the card and showed toasts.
-- **Likely cause:** The page had been open while `providers.tsx` and `layout.tsx` were edited. Next.js Fast Refresh then re-ran the provider's effects on a stale module, which can leave a connection without its handlers. This only happens in development.
-- **Status:** Not reproducible after a reload. The Playwright end-to-end test for live updates covers it on every run against a fresh page.
+  - The real payload parsed fine against the client schema, and temporary logging showed every message reaching the `received` handler.
+  - Redis showed the API subscribed to `properties:changes` and the user's watchlist stream, with matching config in the API and worker.
+  - Reading the card after each change showed it was one change behind, never missing one.
+  - The tool reported "The Browser pane is currently hidden" during the failures.
+- **Cause:** The test browser was a hidden (background) tab. Chrome throttles timers in background tabs, and TanStack Query delivers cache updates to components through `setTimeout`. The cache was updated straight away; only the re-render waited until the tab woke up.
+- **Status:** Not an app bug. In a visible tab updates render straight away, and a background tab catches up as soon as it's shown. The Playwright end-to-end test for live updates runs in an unthrottled headless browser and checks the card and toast after each change.
+
+## 17. API image build couldn't parse the Gemfile
+
+- **Module:** Docker stack
+- **Symptom:** `make up` failed at `bundle install` with `There was an error parsing Gemfile: Could not find version file .ruby-version`.
+- **Cause:** The Gemfile declares `ruby file: ".ruby-version"`, but the generated Dockerfile copies only `Gemfile` and `Gemfile.lock` before installing gems, which keeps that layer cacheable.
+- **Fix:** The Dockerfile copies `.ruby-version` alongside them. Gem installs are still cached unless one of those three files changes.
+
+## 18. Refresh cookie missing in the Docker (production) stack
+
+- **Module:** Docker stack
+- **Symptom:** In the Docker stack, login returned 200 with an access token but no `Set-Cookie` header, so the session was lost on reload.
+- **Cause:** The cookie was marked `secure: Rails.env.production?`, and the local stack runs production over plain HTTP. Rails quietly skips writing a `Secure` cookie on a non-HTTPS request, except in development.
+- **Fix:** `secure: request.ssl?`. Behind a TLS load balancer `config.assume_ssl` makes that true, so real deployments still get a `Secure` cookie; plain-HTTP local runs get a normal one. Two request specs cover both cases.
