@@ -133,6 +133,18 @@ All endpoints live under `/api/v1` and return JSON. Errors always have this shap
 
 Responses carry an `ETag`. Send it back as `If-None-Match` and you get `304 Not Modified` until any listing changes.
 
+### Watchlist
+
+Requires a Bearer token. Items are addressed by property id, so adding or removing the same property twice is harmless.
+
+| Endpoint | Does |
+|---|---|
+| `GET /watchlist_items` | The user's watched properties, newest first |
+| `POST /watchlist_items` | Watches a property (`{ property_id }`): `201` when added, `200` if it was already there |
+| `DELETE /watchlist_items/:property_id` | Stops watching: `204` whether or not it was watched |
+
+A watchlist holds up to 500 properties.
+
 ## Documentation
 
 - [Issue log](docs/ISSUES.md): problems hit during the build and how each was fixed
