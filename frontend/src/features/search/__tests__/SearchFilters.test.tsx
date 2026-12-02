@@ -75,10 +75,10 @@ it("clears filters but keeps the sort", async () => {
 
 it("searches near a suburb with a default 10 km radius, then a chosen one", async () => {
   const { onChange, rerender } = setup();
-  await screen.findByRole("option", { name: "Richmond VIC" });
+  await screen.findByRole("option", { name: "Richmond" });
   expect(screen.getByLabelText("Search radius")).toBeDisabled();
 
-  await userEvent.selectOptions(screen.getByLabelText("Near suburb"), "Richmond VIC");
+  await userEvent.selectOptions(screen.getByLabelText("Near suburb"), "Richmond");
   expect(lastResult(onChange)).toEqual(expect.objectContaining({ nearSuburbId: 1, radiusKm: 10 }));
 
   const nearRichmond = { ...EMPTY_FILTERS, nearSuburbId: 1, radiusKm: 10 };
@@ -86,4 +86,13 @@ it("searches near a suburb with a default 10 km radius, then a chosen one", asyn
   await userEvent.selectOptions(screen.getByLabelText("Search radius"), "5 km");
   const update = onChange.mock.calls.at(-1)![0] as (f: Filters) => Filters;
   expect(update(nearRichmond)).toEqual(expect.objectContaining({ nearSuburbId: 1, radiusKm: 5 }));
+});
+
+it("groups the suburbs under their states, NSW first", async () => {
+  setup();
+  await screen.findByRole("option", { name: "Richmond" });
+  const groups = screen.getAllByRole("group").filter((el) => el.tagName === "OPTGROUP");
+  expect(groups.map((g) => g.getAttribute("label"))).toEqual(["New South Wales", "Victoria"]);
+  expect(groups[0]).toHaveTextContent("Chatswood");
+  expect(groups[1]).toHaveTextContent("Richmond");
 });

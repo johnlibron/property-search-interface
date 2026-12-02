@@ -4,7 +4,7 @@ test("search near a suburb, save it, and reopen it later", async ({ page, ip }) 
   await signUp(page, ip, "Saver");
   await page.goto("/");
 
-  await page.getByLabel("Near suburb").selectOption({ label: "Box Hill VIC" });
+  await page.getByLabel("Near suburb").selectOption({ label: "Box Hill" });
   await page.getByLabel("Search radius").selectOption("5");
   await page.getByLabel("Bedrooms").selectOption("2");
   await expect(page).toHaveURL(/near_suburb_id=\d+/);

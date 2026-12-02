@@ -44,7 +44,7 @@ async function PrefetchedSearch({ searchParams }: Pick<PageProps<"/">, "searchPa
 
 function SearchSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <Skeleton className="h-[34rem]" />
       <ResultsSkeleton />
     </div>

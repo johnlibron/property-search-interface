@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { memo, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { PROPERTY_TYPES, SORTS, type PropertyType, type Sort } from "@/lib/api/schemas";
 import { formatPriceCompact, PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
@@ -15,8 +16,30 @@ const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
 
 type Props = { filters: Filters; onChange: (update: FiltersUpdate) => void };
 
-const selectClass = "mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm";
 const labelClass = "block text-sm font-medium text-slate-700";
+
+// Largest first, the order most Australian property sites use.
+const STATE_ORDER = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"];
+const STATE_NAMES: Record<string, string> = {
+  NSW: "New South Wales",
+  VIC: "Victoria",
+  QLD: "Queensland",
+  WA: "Western Australia",
+  SA: "South Australia",
+  TAS: "Tasmania",
+  ACT: "Australian Capital Territory",
+  NT: "Northern Territory",
+};
+
+/** Suburbs grouped under their state, states in STATE_ORDER, suburbs A–Z. */
+function groupByState<T extends { name: string; state: string }>(suburbs: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const suburb of suburbs) groups.set(suburb.state, [...(groups.get(suburb.state) ?? []), suburb]);
+  const rank = (state: string) => (STATE_ORDER.includes(state) ? STATE_ORDER.indexOf(state) : STATE_ORDER.length);
+  return [...groups.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([state, list]) => [state, [...list].sort((a, b) => a.name.localeCompare(b.name))]);
+}
 
 function toNumber(value: string) {
   return value === "" ? undefined : Number(value);
@@ -26,6 +49,7 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
   const ids = useId();
   const { data: facets } = useQuery(facetsQueryOptions());
   const typeCounts = new Map(facets?.property_types.map((t) => [t.value, t.count]));
+  const suburbsByState = groupByState(facets?.suburbs ?? []);
 
   // Text search updates the URL 300ms after typing stops, not on every keystroke.
   const [text, setText] = useState(filters.q);
@@ -74,41 +98,40 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
 
       <fieldset>
         <legend className={labelClass}>Price</legend>
-        <div className="mt-1 grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <label className="sr-only" htmlFor={`${ids}-min`}>
             Minimum price
           </label>
-          <select id={`${ids}-min`} className={selectClass} value={filters.minPrice ?? ""} onChange={(e) => update({ minPrice: toNumber(e.target.value) })}>
+          <Select id={`${ids}-min`} value={filters.minPrice ?? ""} onChange={(e) => update({ minPrice: toNumber(e.target.value) })}>
             <option value="">Any min</option>
             {PRICE_STEPS.map((p) => (
               <option key={p} value={p} disabled={filters.maxPrice != null && p > filters.maxPrice}>
                 {formatPriceCompact(p)}
               </option>
             ))}
-          </select>
+          </Select>
           <label className="sr-only" htmlFor={`${ids}-max`}>
             Maximum price
           </label>
-          <select id={`${ids}-max`} className={selectClass} value={filters.maxPrice ?? ""} onChange={(e) => update({ maxPrice: toNumber(e.target.value) })}>
+          <Select id={`${ids}-max`} value={filters.maxPrice ?? ""} onChange={(e) => update({ maxPrice: toNumber(e.target.value) })}>
             <option value="">Any max</option>
             {PRICE_STEPS.map((p) => (
               <option key={p} value={p} disabled={filters.minPrice != null && p < filters.minPrice}>
                 {formatPriceCompact(p)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </fieldset>
 
       <fieldset>
         <legend className={labelClass}>Location</legend>
-        <div className="mt-1 grid grid-cols-[1fr_6rem] gap-2">
+        <div className="grid grid-cols-[1fr_6.5rem] gap-2">
           <label className="sr-only" htmlFor={`${ids}-near`}>
             Near suburb
           </label>
-          <select
+          <Select
             id={`${ids}-near`}
-            className={selectClass}
             value={filters.nearSuburbId ?? ""}
             onChange={(e) => {
               const nearSuburbId = toNumber(e.target.value);
@@ -116,18 +139,21 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
             }}
           >
             <option value="">Anywhere</option>
-            {facets?.suburbs.map((suburb) => (
-              <option key={suburb.id} value={suburb.id}>
-                {suburb.name} {suburb.state}
-              </option>
+            {suburbsByState.map(([state, suburbs]) => (
+              <optgroup key={state} label={STATE_NAMES[state] ?? state}>
+                {suburbs.map((suburb) => (
+                  <option key={suburb.id} value={suburb.id}>
+                    {suburb.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
-          </select>
+          </Select>
           <label className="sr-only" htmlFor={`${ids}-radius`}>
             Search radius
           </label>
-          <select
+          <Select
             id={`${ids}-radius`}
-            className={selectClass}
             disabled={!filters.nearSuburbId}
             value={filters.radiusKm ?? 10}
             onChange={(e) => update({ radiusKm: Number(e.target.value) })}
@@ -137,7 +163,7 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
                 {km} km
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </fieldset>
 
@@ -145,21 +171,21 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         <label htmlFor={`${ids}-beds`} className={labelClass}>
           Bedrooms
         </label>
-        <select id={`${ids}-beds`} className={selectClass} value={filters.minBedrooms ?? ""} onChange={(e) => update({ minBedrooms: toNumber(e.target.value) })}>
+        <Select id={`${ids}-beds`} value={filters.minBedrooms ?? ""} onChange={(e) => update({ minBedrooms: toNumber(e.target.value) })}>
           <option value="">Any</option>
           {BEDROOM_OPTIONS.map((n) => (
             <option key={n} value={n}>
               {n}+
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <fieldset>
         <legend className={labelClass}>Property type</legend>
-        <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+        <div className="mt-2 grid grid-cols-[repeat(2,max-content)] justify-between gap-x-4 gap-y-1.5">
           {PROPERTY_TYPES.map((type) => (
-            <label key={type} className="flex items-center gap-2 text-sm text-slate-700">
+            <label key={type} className="flex min-w-0 items-center gap-1.5 text-sm text-slate-700">
               <input
                 type="checkbox"
                 className="size-4 accent-orange-600"
@@ -167,7 +193,7 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
                 onChange={() => toggleType(type)}
               />
               {PROPERTY_TYPE_LABELS[type]}
-              {typeCounts.has(type) && <span className="text-xs text-slate-400">{typeCounts.get(type)}</span>}
+              {typeCounts.has(type) && <span className="text-xs text-slate-400 tabular-nums">{typeCounts.get(type)}</span>}
             </label>
           ))}
         </div>
@@ -187,13 +213,13 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         <label htmlFor={`${ids}-sort`} className={labelClass}>
           Sort by
         </label>
-        <select id={`${ids}-sort`} className={selectClass} value={filters.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
+        <Select id={`${ids}-sort`} value={filters.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
           {SORTS.map((s) => (
             <option key={s} value={s}>
               {SORT_LABELS[s]}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <Button variant="secondary" className="w-full" disabled={count === 0} onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })}>
