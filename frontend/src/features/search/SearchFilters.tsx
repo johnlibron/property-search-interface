@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { memo, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Select } from "@/components/ui/Select";
+import { Select, type SelectGroup, type SelectOption } from "@/components/ui/Select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { PROPERTY_TYPES, SORTS, type PropertyType, type Sort } from "@/lib/api/schemas";
 import { formatPriceCompact, PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
@@ -39,6 +39,11 @@ function groupByState<T extends { name: string; state: string }>(suburbs: T[]): 
   return [...groups.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
     .map(([state, list]) => [state, [...list].sort((a, b) => a.name.localeCompare(b.name))]);
+}
+
+/** "Any" plus each price step, with steps that would make the range empty disabled. */
+function priceOptions(anyLabel: string, outOfRange: (price: number) => boolean): SelectOption[] {
+  return [{ value: "", label: anyLabel }, ...PRICE_STEPS.map((p) => ({ value: String(p), label: formatPriceCompact(p), disabled: outOfRange(p) }))];
 }
 
 function toNumber(value: string) {
@@ -102,25 +107,23 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
           <label className="sr-only" htmlFor={`${ids}-min`}>
             Minimum price
           </label>
-          <Select id={`${ids}-min`} value={filters.minPrice ?? ""} onChange={(e) => update({ minPrice: toNumber(e.target.value) })}>
-            <option value="">Any min</option>
-            {PRICE_STEPS.map((p) => (
-              <option key={p} value={p} disabled={filters.maxPrice != null && p > filters.maxPrice}>
-                {formatPriceCompact(p)}
-              </option>
-            ))}
-          </Select>
+          <Select
+            id={`${ids}-min`}
+            label="Minimum price"
+            value={String(filters.minPrice ?? "")}
+            onChange={(value) => update({ minPrice: toNumber(value) })}
+            options={priceOptions("Any min", (p) => filters.maxPrice != null && p > filters.maxPrice)}
+          />
           <label className="sr-only" htmlFor={`${ids}-max`}>
             Maximum price
           </label>
-          <Select id={`${ids}-max`} value={filters.maxPrice ?? ""} onChange={(e) => update({ maxPrice: toNumber(e.target.value) })}>
-            <option value="">Any max</option>
-            {PRICE_STEPS.map((p) => (
-              <option key={p} value={p} disabled={filters.minPrice != null && p < filters.minPrice}>
-                {formatPriceCompact(p)}
-              </option>
-            ))}
-          </Select>
+          <Select
+            id={`${ids}-max`}
+            label="Maximum price"
+            value={String(filters.maxPrice ?? "")}
+            onChange={(value) => update({ maxPrice: toNumber(value) })}
+            options={priceOptions("Any max", (p) => filters.minPrice != null && p < filters.minPrice)}
+          />
         </div>
       </fieldset>
 
@@ -132,38 +135,31 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
           </label>
           <Select
             id={`${ids}-near`}
-            value={filters.nearSuburbId ?? ""}
-            onChange={(e) => {
-              const nearSuburbId = toNumber(e.target.value);
+            label="Near suburb"
+            value={String(filters.nearSuburbId ?? "")}
+            onChange={(value) => {
+              const nearSuburbId = toNumber(value);
               onChange((current) => ({ ...current, nearSuburbId, radiusKm: current.radiusKm ?? 10 }));
             }}
-          >
-            <option value="">Anywhere</option>
-            {suburbsByState.map(([state, suburbs]) => (
-              <optgroup key={state} label={STATE_NAMES[state] ?? state}>
-                {suburbs.map((suburb) => (
-                  <option key={suburb.id} value={suburb.id}>
-                    {suburb.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
+            options={[
+              { value: "", label: "Anywhere" },
+              ...suburbsByState.map(([state, suburbs]): SelectGroup => ({
+                label: STATE_NAMES[state] ?? state,
+                options: suburbs.map((suburb) => ({ value: String(suburb.id), label: suburb.name })),
+              })),
+            ]}
+          />
           <label className="sr-only" htmlFor={`${ids}-radius`}>
             Search radius
           </label>
           <Select
             id={`${ids}-radius`}
+            label="Search radius"
             disabled={!filters.nearSuburbId}
-            value={filters.radiusKm ?? 10}
-            onChange={(e) => update({ radiusKm: Number(e.target.value) })}
-          >
-            {RADIUS_OPTIONS.map((km) => (
-              <option key={km} value={km}>
-                {km} km
-              </option>
-            ))}
-          </Select>
+            value={String(filters.radiusKm ?? 10)}
+            onChange={(value) => update({ radiusKm: Number(value) })}
+            options={RADIUS_OPTIONS.map((km) => ({ value: String(km), label: `${km} km` }))}
+          />
         </div>
       </fieldset>
 
@@ -171,14 +167,13 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         <label htmlFor={`${ids}-beds`} className={labelClass}>
           Bedrooms
         </label>
-        <Select id={`${ids}-beds`} value={filters.minBedrooms ?? ""} onChange={(e) => update({ minBedrooms: toNumber(e.target.value) })}>
-          <option value="">Any</option>
-          {BEDROOM_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n}+
-            </option>
-          ))}
-        </Select>
+        <Select
+          id={`${ids}-beds`}
+          label="Bedrooms"
+          value={String(filters.minBedrooms ?? "")}
+          onChange={(value) => update({ minBedrooms: toNumber(value) })}
+          options={[{ value: "", label: "Any" }, ...BEDROOM_OPTIONS.map((n) => ({ value: String(n), label: `${n}+` }))]}
+        />
       </div>
 
       <fieldset>
@@ -213,13 +208,13 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
         <label htmlFor={`${ids}-sort`} className={labelClass}>
           Sort by
         </label>
-        <Select id={`${ids}-sort`} value={filters.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
-          {SORTS.map((s) => (
-            <option key={s} value={s}>
-              {SORT_LABELS[s]}
-            </option>
-          ))}
-        </Select>
+        <Select
+          id={`${ids}-sort`}
+          label="Sort by"
+          value={filters.sort}
+          onChange={(value) => update({ sort: value as Sort })}
+          options={SORTS.map((s) => ({ value: s, label: SORT_LABELS[s] }))}
+        />
       </div>
 
       <Button variant="secondary" className="w-full" disabled={count === 0} onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })}>

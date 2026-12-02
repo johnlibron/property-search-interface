@@ -1,12 +1,12 @@
-import { beat, expect, signUp, test } from "./fixtures";
+import { beat, choose, expect, signUp, test } from "./fixtures";
 
 test("search near a suburb, save it, and reopen it later", async ({ page, ip }) => {
   await signUp(page, ip, "Saver");
   await page.goto("/");
 
-  await page.getByLabel("Near suburb").selectOption({ label: "Box Hill" });
-  await page.getByLabel("Search radius").selectOption("5");
-  await page.getByLabel("Bedrooms").selectOption("2");
+  await choose(page, "Near suburb", "Box Hill");
+  await choose(page, "Search radius", "5 km");
+  await choose(page, "Bedrooms", "2+");
   await expect(page).toHaveURL(/near_suburb_id=\d+/);
   await expect(page).toHaveURL(/radius_km=5/);
 
@@ -29,8 +29,8 @@ test("search near a suburb, save it, and reopen it later", async ({ page, ip }) 
 
   await page.getByRole("link", { name: "2+ beds near Box Hill" }).click();
   await expect(page).toHaveURL(/near_suburb_id=\d+/);
-  await expect(page.getByLabel("Near suburb")).toHaveValue(/\d+/);
-  await expect(page.getByLabel("Bedrooms")).toHaveValue("2");
+  await expect(page.getByRole("combobox", { name: "Near suburb" })).toHaveText("Box Hill");
+  await expect(page.getByRole("combobox", { name: "Bedrooms" })).toHaveText("2+");
   await beat(page);
 
   await page.getByRole("button", { name: "Delete saved search 2+ beds near Box Hill" }).click();

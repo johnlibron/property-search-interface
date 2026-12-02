@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { EMPTY_FILTERS, type SearchFilters as Filters } from "@/lib/search-params";
@@ -8,6 +8,12 @@ import { API, server } from "@/test/server";
 import { SearchFilters } from "../SearchFilters";
 
 const lastResult = (fn: jest.Mock) => fn.mock.results.at(-1)?.value;
+
+/** Opens the dropdown labelled `label` and clicks the option named `option`. */
+async function pick(label: string, option: string) {
+  await userEvent.click(screen.getByLabelText(label));
+  await userEvent.click(within(screen.getByRole("listbox", { name: label })).getByRole("option", { name: option }));
+}
 
 beforeEach(() =>
   server.use(facetsHandler, http.post(`${API}/auth/refresh`, () => HttpResponse.json({ error: { code: "x", message: "x" } }, { status: 401 }))),
@@ -33,18 +39,22 @@ it("toggles property types and shows their counts", async () => {
 
 it("sets price range and bedrooms", async () => {
   const { onChange } = setup();
-  await userEvent.selectOptions(screen.getByLabelText("Minimum price"), "500000");
+  await pick("Minimum price", "$500K");
   expect(lastResult(onChange)).toEqual(expect.objectContaining({ minPrice: 500000 }));
 
-  await userEvent.selectOptions(screen.getByLabelText("Bedrooms"), "3");
+  await pick("Bedrooms", "3+");
   expect(lastResult(onChange)).toEqual(expect.objectContaining({ minBedrooms: 3 }));
 });
 
-it("disables max prices below the chosen minimum", () => {
-  setup({ ...EMPTY_FILTERS, minPrice: 1_000_000 });
-  const [inMinList, inMaxList] = screen.getAllByRole("option", { name: "$750K" });
-  expect(inMinList).toBeEnabled();
-  expect(inMaxList).toBeDisabled();
+it("disables max prices below the chosen minimum", async () => {
+  const { onChange } = setup({ ...EMPTY_FILTERS, minPrice: 1_000_000 });
+  await userEvent.click(screen.getByLabelText("Maximum price"));
+  const maxList = screen.getByRole("listbox", { name: "Maximum price" });
+  expect(within(maxList).getByRole("option", { name: "$750K" })).toHaveAttribute("aria-disabled", "true");
+  expect(within(maxList).getByRole("option", { name: "$1.5M" })).not.toHaveAttribute("aria-disabled");
+
+  await userEvent.click(within(maxList).getByRole("option", { name: "$750K" }));
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 it("debounces the text search", async () => {
@@ -75,24 +85,27 @@ it("clears filters but keeps the sort", async () => {
 
 it("searches near a suburb with a default 10 km radius, then a chosen one", async () => {
   const { onChange, rerender } = setup();
-  await screen.findByRole("option", { name: "Richmond" });
+  await screen.findByText("10"); // facets (suburbs and type counts) have loaded
   expect(screen.getByLabelText("Search radius")).toBeDisabled();
 
-  await userEvent.selectOptions(screen.getByLabelText("Near suburb"), "Richmond");
+  await pick("Near suburb", "Richmond");
   expect(lastResult(onChange)).toEqual(expect.objectContaining({ nearSuburbId: 1, radiusKm: 10 }));
 
   const nearRichmond = { ...EMPTY_FILTERS, nearSuburbId: 1, radiusKm: 10 };
   rerender(<SearchFilters filters={nearRichmond} onChange={onChange} />);
-  await userEvent.selectOptions(screen.getByLabelText("Search radius"), "5 km");
+  await pick("Search radius", "5 km");
   const update = onChange.mock.calls.at(-1)![0] as (f: Filters) => Filters;
   expect(update(nearRichmond)).toEqual(expect.objectContaining({ nearSuburbId: 1, radiusKm: 5 }));
 });
 
 it("groups the suburbs under their states, NSW first", async () => {
   setup();
-  await screen.findByRole("option", { name: "Richmond" });
-  const groups = screen.getAllByRole("group").filter((el) => el.tagName === "OPTGROUP");
-  expect(groups.map((g) => g.getAttribute("label"))).toEqual(["New South Wales", "Victoria"]);
-  expect(groups[0]).toHaveTextContent("Chatswood");
-  expect(groups[1]).toHaveTextContent("Richmond");
+  await screen.findByText("10");
+  await userEvent.click(screen.getByLabelText("Near suburb"));
+  const groups = within(screen.getByRole("listbox", { name: "Near suburb" })).getAllByRole("group");
+  expect(groups).toHaveLength(2);
+  expect(groups[0]).toHaveAccessibleName("New South Wales");
+  expect(groups[1]).toHaveAccessibleName("Victoria");
+  expect(within(groups[0]).getByRole("option", { name: "Chatswood" })).toBeInTheDocument();
+  expect(within(groups[1]).getByRole("option", { name: "Richmond" })).toBeInTheDocument();
 });

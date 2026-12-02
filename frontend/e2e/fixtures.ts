@@ -62,6 +62,13 @@ export async function marketTick(page: Page, propertyId: number, kind: "price_dr
   return (await response.json()).data as { id: number; price: number; status: string };
 }
 
+/** Opens a filter dropdown by its label and clicks an option, like a person would. */
+export async function choose(page: Page, label: string, option: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("listbox", { name: label }).getByRole("option", { name: option, exact: true }).click();
+  await expect(page.getByRole("combobox", { name: label })).toHaveText(option);
+}
+
 /** Small pause so a recorded video shows the result before moving on. No-op in fast runs. */
 export async function beat(page: Page, ms = 900) {
   if (process.env.EVIDENCE === "1") await page.waitForTimeout(ms);

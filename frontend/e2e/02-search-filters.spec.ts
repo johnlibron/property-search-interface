@@ -1,4 +1,4 @@
-import { beat, expect, test } from "./fixtures";
+import { beat, choose, expect, test } from "./fixtures";
 
 const prices = async (page: import("@playwright/test").Page) =>
   (await page.getByTestId("price").allTextContents()).map((t) => Number(t.replace(/[^\d]/g, "")));
@@ -16,19 +16,19 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
   for (const address of await page.locator("article h3").allTextContents()) expect(address).toContain("Box Hill");
   await beat(page);
 
-  await page.getByLabel("Minimum price").selectOption("500000");
-  await page.getByLabel("Maximum price").selectOption("1500000");
+  await choose(page, "Minimum price", "$500K");
+  await choose(page, "Maximum price", "$1.5M");
   await expect(page).toHaveURL(/min_price=500000/);
   await expect(page).toHaveURL(/max_price=1500000/);
   await beat(page);
 
-  await page.getByLabel("Bedrooms").selectOption("3");
+  await choose(page, "Bedrooms", "3+");
   await page.getByLabel(/^House/).check();
   await expect(page).toHaveURL(/min_bedrooms=3/);
   await expect(page).toHaveURL(/property_types=house/);
   await beat(page);
 
-  await page.getByLabel("Sort by").selectOption("price_asc");
+  await choose(page, "Sort by", "Price (low to high)");
   await expect(page).toHaveURL(/sort=price_asc/);
   await expect(page.locator('section[aria-busy="true"]')).toHaveCount(0);
 
@@ -41,7 +41,7 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
 
   // The URL is the search: reloading keeps every filter.
   await page.reload();
-  await expect(page.getByLabel("Bedrooms")).toHaveValue("3");
+  await expect(page.getByRole("combobox", { name: "Bedrooms" })).toHaveText("3+");
   await expect(page.getByLabel(/^House/)).toBeChecked();
 
   await page.getByRole("button", { name: /Clear filters/ }).first().click();
