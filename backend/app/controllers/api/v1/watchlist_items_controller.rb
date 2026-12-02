@@ -4,6 +4,7 @@ module Api
     # adding and removing are idempotent: repeating either has no further effect.
     class WatchlistItemsController < BaseController
       before_action :authenticate_user!
+      limit_requests :watchlist_writes, to: 60, by: -> { current_user.id }, only: %i[create destroy]
 
       # GET /api/v1/watchlist_items
       def index
