@@ -34,6 +34,9 @@ module Backend
       expires_in: 1.hour
     }
 
+    # WebSocket origins: the web app (same list as CORS).
+    config.action_cable.allowed_request_origins = ENV.fetch("WEB_ORIGINS", "http://localhost:3000").split(",")
+
     config.generators do |g|
       g.test_framework :rspec, fixtures: false
       g.factory_bot dir: "spec/factories"
