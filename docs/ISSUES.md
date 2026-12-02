@@ -247,3 +247,30 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Cause:** Browsers draw the native `<select>` arrow at the edge and ignore padding. The sidebar was 17rem, so each property type column was 109px, and "Townhouse 421" is 121px.
 - **Fix:** A shared `Select` component hides the native arrow (`appearance-none`) and draws a chevron inside the padding. The sidebar is 19rem, and the property type columns are sized to their content (`max-content`, spread apart) with at least 16px between them. The suburb list is also grouped by state (`<optgroup>`, NSW first) instead of repeating the state after every name.
 
+## 29. Filter dropdowns opened on top of the field
+
+- **Module:** Search filters (user feedback, with a screen recording)
+- **Symptom:** On macOS, opening a filter dropdown (Location, for example) covered the field itself, so you couldn't see what you were changing.
+- **Cause:** That's how a native `<select>` works on macOS: the menu opens over the field, lined up with the selected option. CSS can't move it.
+- **Fix:** `components/ui/Select.tsx` is now a custom dropdown following the WAI-ARIA "select-only combobox" pattern:
+  - **Placement:** the list opens below the field, or above it when there's more room there (Sort by, at the bottom of the panel). It is `position: fixed`, so the scrolling sidebar can't clip it, and it follows the field on scroll.
+  - **Keyboard:** focus stays on the field. Arrow keys, Home and End move through the options, skipping disabled ones. Enter or Space picks one, Escape and Tab close the list, and typing jumps to a matching option.
+  - **Screen readers:** `aria-activedescendant` tracks the highlighted option. State groups are labelled `role="group"` lists.
+  - **Tests:** Jest tests cover the dropdown itself and the filters. The Playwright tests pick options the way a person does, through a `choose()` helper.
+
+## 30. `make evidence` deleted the walkthrough video, and the rate-limit test could fail on a re-run
+
+- **Module:** E2E tests and evidence (found while re-recording the evidence)
+- **Symptom:**
+  - After `make evidence`, `docs/evidence/walkthrough.mp4` was gone.
+  - Running the suite several times within 10 minutes made the rate-limit test fail before it started: its setup registration got `429`.
+  - Separately, the saved Jest report listed no test names.
+- **Cause:**
+  - `collect-evidence.mjs` cleared every `.mp4` in `docs/evidence/` before writing the new videos, and the hand-recorded walkthrough lives there too.
+  - The rate-limit test registered its account from the IP `${ip}9`, which is often invalid (`10.11.174.1479`). Rails ignores an X-Forwarded-For it can't parse, so every run's registration counted against `127.0.0.1`, which allows 5 registrations per 10 minutes.
+  - Jest switches to a shorter reporter when it detects an agent environment.
+- **Fix:**
+  - The collector only clears the numbered per-test videos.
+  - The setup registration uses a fresh valid random IP, and the helper's comment explains why.
+  - The report is generated with `--reporters=default`.
+
