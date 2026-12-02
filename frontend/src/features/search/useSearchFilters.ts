@@ -14,6 +14,9 @@ export type FiltersUpdate = SearchFilters | ((current: SearchFilters) => SearchF
  *   ticked and the new results start loading straight away.
  * - Updates can be functions of the current filters, applied to the latest
  *   ones, so quick successive changes (a suburb, then a radius) all stick.
+ * - Each change is a new history entry, so Back undoes the last filter change.
+ *   Typed fields only report a change once typing settles, so that's one entry
+ *   per search, not per keystroke.
  */
 export function useSearchFilters() {
   const searchParams = useSearchParams();
@@ -35,10 +38,12 @@ export function useSearchFilters() {
   const setFilters = useCallback(
     (update: FiltersUpdate) => {
       const next = typeof update === "function" ? update(latest.current) : update;
+      // Nothing changed: don't add a history entry Back would have to step through.
+      if (toSearchString(next) === toSearchString(latest.current)) return;
       latest.current = next;
       startTransition(() => {
         setOptimisticFilters(next);
-        router.replace(`${pathname}${toSearchString(next)}`, { scroll: false });
+        router.push(`${pathname}${toSearchString(next)}`, { scroll: false });
       });
     },
     [router, pathname, setOptimisticFilters],
