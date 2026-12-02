@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { UserMenu } from "@/features/auth/UserMenu";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -13,7 +14,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en-AU" className="h-full antialiased">
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <Providers>
-          <SiteHeader />
+          <SiteHeader>
+            <UserMenu />
+          </SiteHeader>
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
         </Providers>
       </body>

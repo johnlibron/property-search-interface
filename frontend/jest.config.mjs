@@ -14,8 +14,8 @@ const ESM_PACKAGES = [
 
 /** @type {import('jest').Config} */
 const config = {
-  // jsdom with Node's fetch/streams restored, which MSW needs.
-  testEnvironment: "jest-fixed-jsdom",
+  // jsdom with Node fetch/streams for MSW and jsdom FormData for React forms.
+  testEnvironment: "<rootDir>/src/test/environment.cjs",
   setupFilesAfterEnv: ["<rootDir>/src/test/setup.ts"],
   moduleNameMapper: { "^@/(.*)$": "<rootDir>/src/$1" },
   testPathIgnorePatterns: ["<rootDir>/node_modules/", "<rootDir>/.next/", "<rootDir>/e2e/"],
