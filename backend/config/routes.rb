@@ -12,6 +12,10 @@ Rails.application.routes.draw do
       end
 
       resource :me, only: :show, controller: "me"
+
+      resources :properties, only: %i[index show] do
+        get :facets, on: :collection
+      end
     end
   end
 end

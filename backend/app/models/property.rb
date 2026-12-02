@@ -14,4 +14,6 @@ class Property < ApplicationRecord
   validates :bedrooms, :bathrooms, :car_spaces, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   validates :latitude, numericality: { in: -90..90 }
   validates :longitude, numericality: { in: -180..180 }
+
+  after_commit { SearchCacheVersion.bump! }
 end

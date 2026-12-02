@@ -103,6 +103,36 @@ All endpoints live under `/api/v1` and return JSON. Errors always have this shap
 - **Access token:** a JWT (HS256) that lasts 15 minutes. It comes back in the response body and is sent as `Authorization: Bearer <token>`.
 - **Refresh token:** a random value that lasts 30 days. It lives in an `httpOnly`, `SameSite=Strict` cookie that is only sent to `/api/v1/auth`. The database stores only its SHA-256 hash. Each refresh replaces it; if a replaced token is used again, every token from that login is revoked.
 
+### Search
+
+`GET /properties` is public. Every filter is optional:
+
+| Param | Example | Notes |
+|---|---|---|
+| `q` | `park ave`, `2067` | Text match anywhere in the address (street, suburb, state, postcode) |
+| `min_price`, `max_price` | `500000` | Whole AUD, inclusive |
+| `min_bedrooms`, `max_bedrooms` | `3` | Listings without bedrooms (land, commercial) never match |
+| `min_bathrooms`, `max_bathrooms`, `min_land_area`, `max_land_area` | `2`, `400` | Land area in m² |
+| `property_types` | `house,apartment` or `property_types[]=house` | `house apartment townhouse land acreage rural retail office industrial` |
+| `statuses` | `sold` | Defaults to `active,under_offer` |
+| `states`, `suburb_id` | `VIC`, `12` | |
+| `sort` | `price_asc` | `newest` (default), `price_asc`, `price_desc` |
+| `limit`, `cursor` | `20` | Up to 50 per page; pass `meta.next_cursor` to get the next page |
+
+```json
+{ "data": [ { "id": 1, "address": "…", "price": 850000, "suburb": { "name": "Richmond" } } ],
+  "meta": { "next_cursor": "eyJ…", "limit": 20, "sort": "newest", "total": 1681 } }
+```
+
+`total` is only included on the first page. Invalid filters return `422` with an `invalid_search` error listing every bad field.
+
+| Endpoint | Does |
+|---|---|
+| `GET /properties/:id` | One listing with extra details and its latest 20 price/status changes |
+| `GET /properties/facets` | Filter options: types with counts, price and bedroom ranges, suburbs, sorts |
+
+Responses carry an `ETag`. Send it back as `If-None-Match` and you get `304 Not Modified` until any listing changes.
+
 ## Documentation
 
 - [Issue log](docs/ISSUES.md): problems hit during the build and how each was fixed

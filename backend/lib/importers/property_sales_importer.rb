@@ -56,6 +56,8 @@ module Importers
         Property.upsert_all(batch, unique_by: :source_id)
       end
 
+      SearchCacheVersion.bump! # upsert_all skips callbacks
+
       imported = Property.where(source_id: rows.map { _1["id"] }).count
       result = Result.new(total: rows.size, imported:, failures:)
       log_reconciliation(result)
