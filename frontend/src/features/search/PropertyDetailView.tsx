@@ -3,11 +3,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChangeBadge } from "@/features/realtime/ChangeBadge";
 import type { PropertyDetail } from "@/lib/api/schemas";
-import { describePriceChange, formatPrice, propertyTypeLabel, STATUS_LABELS } from "@/lib/format";
+import { describePriceChange, formatDate, formatPrice, propertyTypeLabel, STATUS_LABELS } from "@/lib/format";
 import { PropertyArt } from "./PropertyArt";
 import { propertyDetailQueryOptions } from "./queries";
-
-const dateFormat = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium" });
 
 function describeEvent(event: PropertyDetail["events"][number]) {
   if (event.kind === "price_changed" && event.from_value) {
@@ -31,7 +29,7 @@ export function PropertyDetailView({ id }: { id: number }) {
     ["Car spaces", property.car_spaces],
     ["Land area", property.land_area_sqm != null ? `${property.land_area_sqm.toLocaleString("en-AU")} m²` : null],
     ["Year built", property.year_built],
-    ["Listed", dateFormat.format(new Date(property.listed_at))],
+    ["Listed", formatDate(property.listed_at)],
   ];
 
   return (
@@ -70,7 +68,7 @@ export function PropertyDetailView({ id }: { id: number }) {
                 <li key={event.id} className="flex justify-between gap-4 border-b border-slate-100 pb-2">
                   <span>{describeEvent(event)}</span>
                   <time className="text-slate-500" dateTime={event.created_at}>
-                    {dateFormat.format(new Date(event.created_at))}
+                    {formatDate(event.created_at)}
                   </time>
                 </li>
               ))}

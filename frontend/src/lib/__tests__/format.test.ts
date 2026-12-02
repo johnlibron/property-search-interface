@@ -1,6 +1,11 @@
-import { describePriceChange, formatPrice, formatRelativeDays, propertyTypeLabel } from "@/lib/format";
+import { describePriceChange, formatDate, formatPrice, formatRelativeDays, propertyTypeLabel } from "@/lib/format";
 
 describe("format", () => {
+  it("formats dates in Sydney time, whatever the machine's zone", () => {
+    // 20:00 UTC on 2 Dec is 07:00 on 3 Dec in Sydney (AEDT, UTC+11).
+    expect(formatDate("2026-12-02T20:00:00Z")).toBe("3 Dec 2026");
+  });
+
   it("formats whole-dollar AUD prices", () => {
     expect(formatPrice(1250000)).toBe("$1,250,000");
   });

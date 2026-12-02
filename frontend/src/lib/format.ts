@@ -52,6 +52,12 @@ export function describePriceChange(from: number, to: number): string {
   return `${diff < 0 ? "-" : "+"}${aud.format(Math.abs(diff))} (${pct}%)`;
 }
 
+// A fixed zone, so the server (UTC) and the browser render the same date and hydration matches.
+const dateFormat = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeZone: "Australia/Sydney" });
+
+/** "3 Dec 2026", as the date in Sydney. */
+export const formatDate = (iso: string) => dateFormat.format(new Date(iso));
+
 export function formatRelativeDays(iso: string, now: Date = new Date()): string {
   const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
   if (days <= 0) return "Listed today";
