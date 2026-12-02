@@ -16,8 +16,10 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
   for (const address of await page.locator("article h3").allTextContents()) expect(address).toContain("Box Hill");
   await beat(page);
 
-  await page.getByLabel("Minimum price").selectOption("500000");
-  await page.getByLabel("Maximum price").selectOption("1500000");
+  // Prices are typed; "500k" and "1.5m" work as well as full numbers.
+  await page.getByLabel("Minimum price").pressSequentially("500k", { delay: 80 });
+  await page.getByLabel("Maximum price").pressSequentially("1.5m", { delay: 80 });
+  await page.getByLabel("Maximum price").press("Enter");
   await expect(page).toHaveURL(/min_price=500000/);
   await expect(page).toHaveURL(/max_price=1500000/);
   await beat(page);
@@ -41,6 +43,8 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
 
   // The URL is the search: reloading keeps every filter.
   await page.reload();
+  await expect(page.getByLabel("Minimum price")).toHaveValue("500,000");
+  await expect(page.getByLabel("Maximum price")).toHaveValue("1,500,000");
   await expect(page.getByLabel("Bedrooms")).toHaveValue("3");
   await expect(page.getByLabel(/^House/)).toBeChecked();
 

@@ -4,8 +4,13 @@ test("search near a suburb, save it, and reopen it later", async ({ page, ip }) 
   await signUp(page, ip, "Saver");
   await page.goto("/");
 
-  await page.getByLabel("Near suburb").selectOption({ label: "Box Hill VIC" });
-  await page.getByLabel("Search radius").selectOption("5");
+  // Typing narrows the suburb list; pick Box Hill, then type a 5 km radius.
+  await page.getByRole("combobox", { name: "Near suburb" }).pressSequentially("box", { delay: 100 });
+  await page.getByRole("listbox", { name: "Suburbs" }).getByRole("option", { name: /Box Hill/ }).click();
+  const radius = page.getByLabel("Search radius");
+  await radius.selectText();
+  await radius.pressSequentially("5", { delay: 100 });
+  await radius.press("Enter");
   await page.getByLabel("Bedrooms").selectOption("2");
   await expect(page).toHaveURL(/near_suburb_id=\d+/);
   await expect(page).toHaveURL(/radius_km=5/);
@@ -29,7 +34,8 @@ test("search near a suburb, save it, and reopen it later", async ({ page, ip }) 
 
   await page.getByRole("link", { name: "2+ beds near Box Hill" }).click();
   await expect(page).toHaveURL(/near_suburb_id=\d+/);
-  await expect(page.getByLabel("Near suburb")).toHaveValue(/\d+/);
+  await expect(page.getByRole("combobox", { name: "Near suburb" })).toHaveValue("Box Hill VIC");
+  await expect(page.getByLabel("Search radius")).toHaveValue("5");
   await expect(page.getByLabel("Bedrooms")).toHaveValue("2");
   await beat(page);
 
