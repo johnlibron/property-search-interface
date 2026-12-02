@@ -1,0 +1,215 @@
+
+ApplicationCable::Connection
+  identifies the user from the token param
+  allows anonymous connections for public channels
+  rejects an expired token
+  rejects a token for a user that no longer exists
+
+PropertyUpdatesChannel
+  streams public changes, signed in or not
+
+WatchlistChannel
+  streams the signed-in user's changes
+  rejects anonymous subscribers
+
+ErrorHandling
+  renders RecordNotFound as a 404 with the model name
+  renders ApiError subclasses with their status
+  renders a missing parameter as a 400
+  passes custom codes and details through
+
+PropertyChangeBroadcastJob
+  broadcasts on the public stream
+  notifies each watcher privately and nobody else
+  does nothing when the events are gone
+
+Importers::PropertySalesImporter
+  imports valid rows and skips bad ones without stopping the batch
+  maps the sale record onto a listing
+  keeps type-specific fields in details and leaves residential fields empty for commercial
+  is idempotent and deterministic
+
+TracksMarketChanges
+  records a price change and queues one broadcast after commit
+  records price and status changed together as two events in one broadcast
+  stamps sold_at when a listing sells and clears it if relisted
+  ignores changes to other fields
+  neither records nor broadcasts a change that rolls back
+
+PropertyEvent
+  is expected to belong to property required: true
+  is expected to validate that :to_value cannot be empty/falsy
+  orders a property's events newest first
+
+Property
+  is expected to belong to suburb required: true
+  is expected to have many events class_name => PropertyEvent dependent => delete_all
+  is expected to validate that :address cannot be empty/falsy
+  is expected to validate that :price looks like an integer greater than 0
+  is expected to validate that :division is either ‹"residential"›, ‹"commercial"›, or ‹"rural"›
+  is expected to allow :bedrooms to be ‹nil›
+  rejects an unknown property type with a validation error, not an exception
+  defaults to active
+  is backed by database constraints, not only validations
+
+SavedSearch
+  is expected to belong to user required: true
+  is expected to validate that :name cannot be empty/falsy
+  is expected to validate that the length of :name is at most 80
+  keeps only search filters, dropping paging and unknown keys
+  rejects filters the search would reject
+  requires unique names per user, ignoring case
+  caps saved searches per user
+
+Suburb
+  is expected to have many properties
+  is expected to validate that :state is either ‹"ACT"›, ‹"NSW"›, ‹"NT"›, ‹"QLD"›, ‹"SA"›, ‹"TAS"›, ‹"VIC"›, or ‹"WA"›
+  is expected to validate that :name is case-sensitively unique within the scope of :state and :postcode
+  formats a label
+
+User
+  is expected to have a secure password, defined on password attribute
+  is expected to validate that :name cannot be empty/falsy
+  is expected to validate that the length of :password is at least 8
+  normalises email
+
+WatchlistItem
+  is expected to belong to user required: true
+  is expected to belong to property required: true
+  is expected to validate that :property_id is case-sensitively unique within the scope of :user_id
+  caps the watchlist size
+  is removed with its user or property
+
+PropertySearch location
+  finds listings within a radius of a point, with their distance
+  widens with the radius
+  searches around a suburb's centre
+  defaults to 10 km
+  counts with the location filter applied
+  combines with other filters and cursors
+  validates the inputs
+
+PropertySearch
+  gives the same cache key for equivalent params
+  filters
+    hides sold listings by default
+    includes sold listings when asked
+    filters by a price range, inclusive
+    treats bedrooms as 'at least' and never matches listings without bedrooms
+    filters by property type as an array or a comma-separated string
+    filters by state and suburb
+    matches free text anywhere in the address, case-insensitively
+    treats LIKE wildcards in the text as literal characters
+    combines filters
+    counts the same filtered set
+  sorting and cursor pagination
+    pages through every row exactly once, newest first, with tied timestamps
+    pages by price ascending and descending with duplicate prices
+    returns no cursor on the last page
+  validation
+    reports every invalid field at once
+    rejects an inverted range
+    rejects a cursor from another sort
+    rejects a tampered cursor
+
+POST /api/v1/auth/register
+  creates the user and starts a session
+  returns field errors for invalid input
+  rejects a duplicate email regardless of case
+  never returns the password digest
+
+Auth sessions
+  POST /api/v1/auth/login
+    returns an access token and sets the refresh cookie
+    gives the same answer for a wrong password and an unknown email
+    requires both fields
+  POST /api/v1/auth/refresh
+    rotates the refresh token and issues a new access token
+    revokes the whole session when an old refresh token is replayed
+    rejects a missing cookie
+    rejects an expired refresh token
+  DELETE /api/v1/auth/logout
+    revokes the refresh token and clears the cookie
+    succeeds even without a session
+
+Refresh cookie security flag
+  is Secure on HTTPS requests
+  is still set (without Secure) on plain HTTP, e.g. the local Docker stack
+
+GET /api/v1/me
+  returns the current user
+  requires a token
+  tells the client when the token has expired so it can refresh
+  rejects a valid token for a deleted user
+
+Properties API
+  GET /api/v1/properties
+    returns a page of listings with their suburb, without N+1 queries
+    follows the cursor to the next page and leaves total out
+    accepts array-style filter params
+    answers 422 with details for invalid filters
+    with HTTP caching
+      returns 304 when nothing changed
+      returns fresh data after any listing changes
+  GET /api/v1/properties/:id
+    returns the listing with details and recent price history
+    returns 404 for an unknown id
+  GET /api/v1/properties/facets
+    returns filter options with counts for visible listings
+
+Properties API location search
+  returns distance_km only on location searches
+
+Saved searches API
+  creates, lists, renames and deletes a saved search
+  returns validation errors for bad filters
+  hides other users' searches
+  requires authentication
+
+Watchlist API
+  GET /api/v1/watchlist_items
+    lists the user's watched properties newest first, without N+1 queries
+    requires authentication
+  POST /api/v1/watchlist_items
+    adds a property
+    is idempotent
+    returns 404 for an unknown property
+    returns 400 without a property id
+    returns 422 when the watchlist is full
+  DELETE /api/v1/watchlist_items/:property_id
+    removes the property and is idempotent
+    only touches the current user's watchlist
+
+POST /dev/market/tick
+  applies the requested change and queues the broadcast
+  rejects an unknown change
+
+Health check
+  returns 200 when the app boots
+
+Rate limiting
+  locks one account after 5 attempts in a minute, even across IPs
+  limits one IP trying many accounts
+  resets after the window
+  limits registrations per IP
+  limits watchlist writes per user, not per IP
+
+Auth::AccessToken
+  round-trips the user id
+  rejects an expired token
+  rejects a token signed with another secret
+  rejects a token that isn't an access token
+  rejects the 'none' algorithm
+
+Market::Simulator
+  drops the price by 2-8%, rounded to $1,000
+  marks a listing under offer and then sold
+  picks a random visible listing when none is given
+  rejects unknown changes
+
+Finished in 3.42 seconds (files took 1.68 seconds to load)
+139 examples, 0 failures
+
+Coverage report generated for RSpec to coverage/index.html
+Line coverage: 619 / 630 (98.25%)
+Branch coverage: 135 / 155 (87.09%)
