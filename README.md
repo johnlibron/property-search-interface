@@ -20,6 +20,14 @@ Built for the Landchecker senior full-stack coding challenge.
 - **Accounts:** JWT authentication with short-lived access tokens and rotating refresh tokens.
 - **Robust API:** rate limiting, HTTP caching (ETag/304) and Redis caching.
 
+## Demo
+
+A two-minute walkthrough of the finished app, recorded in Chrome against the local stack: search with filters, infinite scroll, signing in, a radius search saved for later, the watchlist, a live price drop with its notification, and a listing's detail page.
+
+https://github.com/user-attachments/assets/31535c94-9232-4f46-91c2-e790a6dfc420
+
+The same video is in [`docs/evidence/walkthrough.mp4`](docs/evidence/walkthrough.mp4).
+
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains every technology, design and performance choice against the challenge requirements. [`docs/evidence/`](docs/evidence/README.md) has a short recorded video per feature, plus the test reports.
 
 ## Repository layout
@@ -285,8 +293,12 @@ make market
 
 `make api-ci` and `make web-ci` run every lint, security, type and test check for each side.
 
+The latest Playwright run, against the real API, worker and a production build of the web app:
+
+![Playwright run: 11 tests passed](docs/evidence/e2e-run.png)
+
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): stack and versions, API, schema and indexes, auth, real-time, caching, rate limiting, frontend structure and performance, and how each challenge requirement is met
-- [Test evidence](docs/evidence/README.md): a video per feature, test reports, query plans
+- [Test evidence](docs/evidence/README.md): the walkthrough, a video per feature, test reports, query plans
 - [Issue log](docs/ISSUES.md): problems hit during the build and how each was fixed
