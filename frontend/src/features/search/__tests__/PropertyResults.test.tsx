@@ -86,3 +86,19 @@ it("explains invalid filters without retrying", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Some search filters are invalid");
   await waitFor(() => expect(calls).toBe(1));
 });
+
+it("doesn't re-render cards when the parent re-renders", async () => {
+  server.use(searchHandler([[makeProperty({ id: 101 }), makeProperty({ id: 102 })]]));
+  const renders = new Map<number, number>();
+  const renderAction = (property: { id: number }) => {
+    renders.set(property.id, (renders.get(property.id) ?? 0) + 1);
+    return null;
+  };
+  const { rerender } = renderWithProviders(<PropertyResults filters={EMPTY_FILTERS} onClearFilters={jest.fn()} renderAction={renderAction} />);
+  await screen.findAllByRole("article");
+  const before = new Map(renders);
+
+  rerender(<PropertyResults filters={EMPTY_FILTERS} onClearFilters={jest.fn()} renderAction={renderAction} />);
+
+  expect(renders).toEqual(before);
+});
