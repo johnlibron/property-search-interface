@@ -22,9 +22,9 @@ Built for the Property Tech senior full-stack coding challenge.
 
 ## Demo
 
-A two-minute walkthrough of the finished app, recorded in Chrome against the local stack: search with filters, infinite scroll, signing in, a radius search saved for later, the watchlist, a live price drop with its notification, and a listing's detail page.
+A two-and-a-half-minute walkthrough of the finished app, recorded in Chrome against the local stack: search with price and bedroom ranges and type counts that follow the filters, infinite scroll, signing in, a search near two suburbs saved for later, the watchlist, and live price drops on the watchlist and on an open listing page.
 
-https://github.com/user-attachments/assets/31535c94-9232-4f46-91c2-e790a6dfc420
+https://github.com/user-attachments/assets/1f1aaa88-b9a1-49ec-9b01-1a817a4b0a8d
 
 The same video is in [`docs/evidence/walkthrough.mp4`](docs/evidence/walkthrough.mp4).
 
