@@ -112,3 +112,10 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** Every login/register form test failed with `TypeError: FormData constructor: Argument 1 could not be converted to: undefined`.
 - **Cause:** `jest-fixed-jsdom` replaces jsdom's globals with Node's so MSW works, and that includes `FormData`. React 19 form actions call `new FormData(formElement)`, which only the browser (jsdom) version supports. Restoring it afterwards didn't work, because in jsdom `global` *is* `window`, so the original had already been overwritten.
 - **Fix:** `frontend/src/test/environment.cjs` extends the plain jsdom environment and copies the same Node globals as `jest-fixed-jsdom`, except `FormData`. The app never sends `FormData` over `fetch`, so nothing needs Node's version. `jest-fixed-jsdom` was removed.
+
+## 15. The header blocked prerendering on dynamic routes
+
+- **Module:** web search
+- **Symptom:** The Next.js dev overlay showed `Route "/properties/[id]": Next.js encountered URL data usePathname() in a Client Component outside of <Suspense>`.
+- **Cause:** With Cache Components on, Next.js prerenders a static shell for each route. `UserMenu`, rendered in the root layout, reads the current path to build its "sign in and come back" link, and on a dynamic route that's only known at request time.
+- **Fix:** The layout wraps `UserMenu` in `<Suspense>` with a small skeleton fallback. The shell stays static and the menu streams in, as the build output shows (`◐ /properties/[id]`, partial prerender).
