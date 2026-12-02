@@ -53,7 +53,7 @@ Everything is versioned under `/api/v1` and uses resource-style routes with stan
 
 | Resource | Endpoints | Notes |
 |---|---|---|
-| Properties | `GET /properties`, `GET /properties/:id`, `GET /properties/facets` | Public. Filters are query params |
+| Properties | `GET /properties`, `GET /properties/:id`, `GET /properties/facets`, `GET /properties/type_counts` | Public. Filters are query params; `type_counts` takes the same ones |
 | Session | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `DELETE /auth/logout`, `GET /me` | |
 | Watchlist | `GET /watchlist_items`, `POST /watchlist_items`, `DELETE /watchlist_items/:property_id` | Addressed by property id, so adding and removing are idempotent |
 | Saved searches | `GET`, `POST /saved_searches`, `PATCH`, `DELETE /saved_searches/:id` | Scoped to the user, so another user's id returns 404, not 403 |
@@ -106,11 +106,12 @@ Each index matches a filter or sort the API actually runs ([`create_properties`]
 | Query (200,000 listings) | Time |
 |---|---|
 | Default search, first page | 0.03 ms |
-| Houses, $500k–$1.2m, 3+ bedrooms | 0.06 ms |
-| Price low to high | 0.02 ms |
-| Text search ("wattle") | 0.17 ms |
-| Within 5 km of a suburb | ~40 ms (GiST bitmap scan, then sort; see "What I'd do next") |
-| Cursor page after 5,000 rows | 0.02 ms (vs 1.0 ms for `OFFSET 5000`) |
+| Houses, $500k–$1.2m, 3+ bedrooms | 0.09 ms |
+| Price low to high | 0.03 ms |
+| Text search ("wattle") | 0.24 ms |
+| Within 5 km of a suburb | ~43 ms (GiST bitmap scan, then sort; see "What I'd do next") |
+| Within 5 km of either of two suburbs | ~154 ms (a `BitmapOr` of two GiST scans; twice the rows, each checked against both circles) |
+| Cursor page after 5,000 rows | 0.04 ms (vs 1.0 ms for `OFFSET 5000`) |
 
 The first version of these indexes led with `status` and caused full table scans. The benchmark caught it and partial indexes fixed it ([#23](ISSUES.md)).
 
@@ -122,7 +123,7 @@ The first version of these indexes led with `status` and caused full table scans
 - **Keyset (cursor) pagination.** Each page asks for "rows after (`listed_at`, `id`) of the last row I saw" instead of using `OFFSET`. Page 500 costs the same as page 1, and listings added while a user scrolls don't shift or duplicate results. The cursor is opaque base64 JSON tied to its sort, and a tampered or mismatched cursor is a 422.
 - **Total on the first page only.** `total` is computed there and not repeated on every scroll page.
 - **Text search.** The text is escaped (`sanitize_sql_like`), so `%` and `_` match literally.
-- **Location search.** It uses an index-backed `earth_box` square, then an exact `earth_distance` check for the circle, with all values as bound parameters. Results include `distance_km`.
+- **Location search.** It uses an index-backed `earth_box` square, then an exact `earth_distance` check for the circle, with all values as bound parameters. Up to 10 suburbs can be chosen: their circles are ORed, which Postgres runs as a `BitmapOr` of index scans, and `distance_km` is the distance to the nearest one. The suburbs are sorted by id inside the search, so picking them in another order shares the cache entry.
 
 **Why not Elasticsearch?** The filters are structured (ranges, enums, location), and Postgres serves them from indexes in milliseconds at this scale. A second store would add eventual consistency: live price updates could disagree with search results until a reindex caught up. A separate index can also drift without anyone noticing: a record that fails to index simply disappears from results. Keeping one source of truth means a change is visible in search the moment it commits. `PropertySearch` is the only place that builds the query, so moving to OpenSearch later (for relevance ranking or national scale) would touch one class.
 
@@ -151,8 +152,8 @@ The first version of these indexes led with `status` and caused full table scans
 
 | Layer | What | How it's invalidated |
 |---|---|---|
-| HTTP | `ETag` on search, detail and facets; clients revalidate and get `304 Not Modified` | The ETag includes a search version number held in Redis, which any listing change bumps. A 304 needs no database query |
-| Redis | Filter facets (type counts, price range, suburbs) | Keyed by the same version, so they're never stale |
+| HTTP | `ETag` on search, detail, facets and type counts; clients revalidate and get `304 Not Modified` | The ETag includes a search version number held in Redis, which any listing change bumps. A 304 needs no database query |
+| Redis | Filter facets (price range, suburbs) and the type counts for each search | Keyed by the same version, so they're never stale. The cache namespace includes the Rails environment, because the dev server and the Docker stack share one Redis but not one database |
 | Browser | TanStack Query: 30 s freshness, previous results kept while new filters load, server-rendered page 1 hydrated | WebSocket patches keep it current |
 
 Search responses are the same for every user (there's no per-user "watched" flag in them), which is what makes them cacheable. The client marks watched cards from its own watchlist query.
@@ -200,7 +201,7 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
 
 | State | Where | Why |
 |---|---|---|
-| Search filters | The URL (`?min_price=…&property_types=house`) | Shareable, survives reloads, works with back/forward, and a saved search is just a URL. URL and API use the same keys. The server also reads them to render the first page of results. Major property portals do the same; keeping filters out of the URL (session storage or history state) would lose all of this. Only empty filters are left out, so a plain search stays at `/` |
+| Search filters | The URL (`?min_price=…&property_types=house`) | Shareable, survives reloads, works with back/forward (each settled change is one history entry; a change that leaves the URL as it was adds none), and a saved search is just a URL. URL and API use the same keys. The server also reads them to render the first page of results. Major property portals do the same; keeping filters out of the URL (session storage or history state) would lose all of this. Only empty filters are left out, so a plain search stays at `/` |
 | Server data | TanStack Query | Caching, deduplication, retries (not for 4xx), infinite queries, optimistic updates |
 | Session | An external store, provided once by `AuthProvider` | Status, user and token. The context value (the store and the actions) never changes; components subscribe with `useSyncExternalStore`, so a sign-in doesn't re-render the whole tree or break streaming Suspense boundaries ([#20](ISSUES.md)) |
 | Socket state | A module-level store in `RealtimeProvider` | One value: connecting / live / offline. Only `LiveIndicator` subscribes (`useSyncExternalStore`) |
@@ -236,8 +237,8 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
 
 | Suite | Count | What it covers |
 |---|---|---|
-| RSpec | 146 examples, ~98% line coverage | Models and database constraints, the search query (filters, sorts, every cursor edge, location, validation), every endpoint (status codes, error shapes, auth), JWT encode/decode (expiry, wrong key, `none` algorithm, missing session id), sign-out ending access tokens, refresh rotation and replay detection, rate limits, channels and connection auth, the broadcast job, change tracking (including rollback), the importer |
-| Jest + RTL | 85 tests | API client (refresh-and-retry, error mapping), URL⇄filters, the filter dropdown (mouse, keyboard, type-ahead, disabled options, groups), typed price range and radius (shorthand like 750k, validation, search delay), the suburb search (filtering by name or postcode, state groups, keyboard), auth provider (session restore, shared refresh, sign-in and sign-out from another tab), forms (field errors, safe redirects, rate-limit wait, error cleared when you come back), filters, results (loading, empty, error/retry, load more, no re-render), watchlist (optimistic update and rollback), real-time (cache patching keeps other objects identical, toasts, malformed messages), saved searches |
+| RSpec | 152 examples, ~98% line coverage | Models and database constraints, the search query (filters, sorts, every cursor edge, location around one or several suburbs, validation), type counts that follow every filter but the type filter, every endpoint (status codes, error shapes, auth), JWT encode/decode (expiry, wrong key, `none` algorithm, missing session id), sign-out ending access tokens, refresh rotation and replay detection, rate limits, channels and connection auth, the broadcast job, change tracking (including rollback), the importer |
+| Jest + RTL | 99 tests | API client (refresh-and-retry, error mapping), URL⇄filters (dropping values the API would reject, older single-suburb links), one history entry per change, the filter dropdown (mouse, keyboard, type-ahead, disabled options, groups), typed price and bedroom ranges and radius (shorthand like 750k, validation, search delay, reset on Clear), type counts that follow the search, the suburb search (filtering by name, postcode or state, state groups, picking several with mouse and keyboard, the 10-suburb limit), the type label on cards, auth provider (session restore, shared refresh, sign-in and sign-out from another tab), forms (field errors, safe redirects, rate-limit wait, error cleared when you come back), filters, results (loading, empty, error/retry, load more, no re-render), watchlist (optimistic update and rollback), real-time (cache patching keeps other objects identical, an open detail page refetching, toasts, malformed messages), saved searches |
 | Playwright | 12 tests across 8 specs | The real stack end to end, including WebSocket updates through Sidekiq and Redis. Each spec records a video in [`docs/evidence/`](evidence/) |
 
 - **N+1 queries.** Prosopite fails any request spec with an N+1. It scans per request ([#11](ISSUES.md)), and removing an eager load is confirmed to fail the suite.
@@ -266,7 +267,7 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
 
 - Per-property ActionCable streams, so each client receives only the listings it's showing.
 - A feed importer that turns price and status differences into `PropertyEvent`s, so bulk updates notify watchers like single edits do (see [Background jobs and data](#background-jobs-and-data)).
-- Faster radius search: sort the GiST candidates by distance with a KNN index (`<->`) or pre-filter by suburb, so it isn't a bitmap scan plus sort.
+- Faster radius search: sort the GiST candidates by distance with a KNN index (`<->`) or pre-filter by suburb, so it isn't a bitmap scan plus sort. This matters more with several suburbs, where the rows to check grow with each one.
 - A "new since you last looked" count on saved searches, as a single grouped query.
 - Map view with bounding-box search (the GiST index already supports it).
 - Property photos via Active Storage and S3 with image variants.

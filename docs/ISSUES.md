@@ -286,3 +286,80 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
   - **Near suburb** is a search box (WAI-ARIA combobox with a list that filters as you type). A suburb name or postcode narrows the list, still grouped by state, and a clear button returns to "Anywhere". Its list is `position: fixed` like `Select`, so the sidebar can't clip it.
   - A draggable radius slider was tried first and dropped: a typed value is quicker when you know the distance, and a slider would also need a debounce for every kilometre it passes.
   - **Tests:** Jest covers shorthand prices, the delay, invalid and reversed ranges, the radius limits, filtering by name and postcode, and picking with the keyboard. The Playwright specs type into the fields.
+
+
+## 32. "Residential Lot" didn't seem to be one of the property types
+
+- **Module:** Search results (manual testing)
+- **Symptom:** Cards said "Residential Lot", but the property type filter has no such option.
+- **Cause:** Cards and the details page showed the listing's own category from the seed data (`asset_sub_type`) instead of the type the filter uses. Every "Residential Lot" is a **Land** listing, but nothing on the card said so.
+- **Fix:** `propertyTypeLabel` shows the filter's type, plus the category when it adds something: "Land · Residential Lot", "Retail · Shop", but "Detached House" or "Apartment" alone.
+
+## 33. Property type counts ignored the other filters
+
+- **Module:** Search filters (manual testing)
+- **Symptom:** With a search that matched 2 land listings, the panel still said House 1776, Land 337 and so on.
+- **Cause:** The counts came from `/properties/facets`, which counts every visible listing and takes no filters.
+- **Fix:** A new `GET /properties/type_counts` takes the search params and counts with every filter except the type filter itself, so each number is what ticking that type would add (the usual faceted-search rule). It's cached in Redis and has an ETag, like the facets. The web app leaves the ticked types and the sort out of the request, so ticking a type or changing the sort doesn't refetch, and it keeps the last counts on screen while new ones load. With no type ticked, the counts add up to the result total.
+
+## 34. The Docker app served counts from the dev database
+
+- **Module:** API caching (found while testing #33)
+- **Symptom:** After a Playwright run, the Docker app's type counts added up to 4150 while its own result total was 4156.
+- **Cause:** The dev server Playwright starts and the Docker stack share one Redis but use different databases. The cache namespace was the same for both, and so was the search version key, so each could serve results cached from the other's database. The facets had the same problem.
+- **Fix:** The cache namespace includes the Rails environment, as ActionCable's `channel_prefix` already did. Sidekiq still shares Redis db 2 between environments; that only matters if a dev worker runs while the Docker stack is up.
+
+## 35. Back left the search instead of undoing the last filter change
+
+- **Module:** Search filters (found while testing)
+- **Symptom:** After a few filter changes, Back went to the previous page, not the previous search, although the docs say filters in the URL work with back/forward.
+- **Cause:** `useSearchFilters` wrote changes with `router.replace`.
+- **Fix:** It uses `router.push`, so each change is a history entry. Typed fields only report a change once typing settles, so that's one entry per search, not per keystroke, and a change that leaves the URL as it was adds none. The Playwright filter test checks Back.
+
+## 36. Hand-edited URLs could break the search, and Clear left stray text
+
+- **Module:** Search filters (found while testing)
+- **Symptom:**
+  - `?min_price=900000&max_price=500000` or `?radius_km=500` showed the error state, because the API rejects them with 422.
+  - Text typed into a number field that never became a search ("abc") stayed after **Clear filters**.
+- **Cause:** `parseFilters` only checked that numbers were whole and non-negative. The number fields only reset when the URL value changed, and clearing didn't change it.
+- **Fix:** `parseFilters` drops a maximum price below the minimum, a radius outside 1–100 km and bedrooms outside 1–20, so the page shows results for the rest. Clear filters remounts the typed fields. Each field gets its own key (`suburb-1`, `radius-1`): with one shared key, React left a stale second suburb box under the new one after Clear.
+
+## 37. Bedrooms was a dropdown, and suburbs couldn't be searched by state name
+
+- **Module:** Search filters (user feedback)
+- **Symptom:** Bedrooms offered only 1+ to 5+. In the suburb search, "NSW" worked but "ns", "New South Wales" or "Box Hill VIC" (the text the field shows after picking) found nothing.
+- **Cause:** Bedrooms used the `Select` dropdown. The suburb filter matched the whole text against the name, the postcode, or exactly the state code.
+- **Fix:**
+  - **Bedrooms** is a typed field like the radius: empty means any, 1–20 searches for that many or more, and anything else shows an error and puts the current value back when you leave the field. It became Min and Max fields in [#38](#38-bedrooms-only-had-a-minimum-and-a-search-could-only-be-near-one-suburb).
+  - **Suburb search** splits the text into words, and every word must match the name, the start of the postcode, the start of the state code or part of the state's full name. "box hill vic", "nsw 2067" and "western" all work.
+
+## 38. Bedrooms only had a minimum, and a search could only be near one suburb
+
+- **Module:** Search filters (user feedback)
+- **Symptom:** Typing 1 in Bedrooms showed "or more" and found 2–4 bedroom listings, when an exact count was wanted. The location search took a single suburb.
+- **Cause:** The field only set `min_bedrooms`, though the API already took `max_bedrooms`. `near_suburb_id` was a single value all the way through.
+- **Fix:**
+  - **Bedrooms** has Min and Max fields, sharing one range component with Price. The same number in both finds exactly that many; a reversed range shows an error and isn't searched.
+  - **Location** picks up to 10 suburbs. Each one shows as a removable chip under the field. The list stays open with a tick beside each chosen suburb, and Backspace in the empty field removes the last one. The API takes `near_suburb_ids` (a comma list or an array) and ORs the circles; `near_suburb_id` still works, so older saved searches and links open as before.
+
+## 39. `make market` did nothing for the Docker stack
+
+- **Module:** Docs (found while testing live updates)
+- **Symptom:** With the app running from `make up`, `make market` printed its changes but no card changed at <http://localhost:3000>.
+- **Cause:** `make market` runs the task locally against the development database. The Docker stack runs in production mode against its own database on the same Postgres, so it never saw those changes. The README's "Simulating the market" section listed `make up` as a way to run it.
+- **Fix:** The README now gives the Docker form, `docker compose exec worker bin/rails market:simulate` (or `market:tick`), and says why the local commands don't reach the Docker app.
+
+## 40. A listing's detail page didn't update live
+
+- **Module:** Web: live updates (found while testing)
+- **Symptom:** With a listing's page open, a price drop showed on its search card but not on the page itself until a reload.
+- **Cause:** The page fetched the listing on the server and passed it to `PropertyDetailView` as a prop. Live updates invalidate the `["properties", "detail", id]` query, but nothing on the page read that query, so there was nothing to refetch.
+- **Fix:** The server fetches the listing into the query cache and hands it over with `HydrationBoundary`, like the search page. `PropertyDetailView` reads it with `useSuspenseQuery`, so a live change refetches the price, status and history, and the page shows the same "↓ $22,000" pill as the cards. A Jest test and the signed-out Playwright test cover it.
+
+## 41. Hydration error on a listing's page outside Australia
+
+- **Module:** Web: property detail (found while testing)
+- **Symptom:** The console showed React error #418 (text didn't match) on `/properties/:id`, and a history entry could read "2 Dec 2026" in the HTML but "3 Dec 2026" once the page hydrated.
+- **Cause:** Dates were formatted with `Intl.DateTimeFormat` in the machine's time zone: UTC on the server, the visitor's zone (here Asia/Manila) in the browser. Near midnight UTC they fall on different days.
+- **Fix:** `formatDate` in `lib/format.ts` always formats in `Australia/Sydney`, so the server and browser agree and the dates are Australian local dates, which suits Australian listings.

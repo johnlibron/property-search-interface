@@ -16,7 +16,7 @@ Built for the Property Tech senior full-stack coding challenge.
 - **Infinite scroll:** cursor pagination with a virtualised list, so it stays smooth over thousands of listings.
 - **Watchlist:** save or remove any property in one click, with optimistic updates.
 - **Live updates:** price drops, offers and sales appear on screen as they happen (ActionCable). Watched properties also raise a notification.
-- **Advanced search:** listings within a radius of a suburb, and named saved searches.
+- **Advanced search:** listings within a radius of one or more suburbs, and named saved searches.
 - **Accounts:** JWT authentication with short-lived access tokens and rotating refresh tokens.
 - **Robust API:** rate limiting, HTTP caching (ETag/304) and Redis caching.
 
@@ -201,7 +201,7 @@ All endpoints live under `/api/v1` and return JSON. Errors always have this shap
 | `statuses` | `sold` | Defaults to `active,under_offer` |
 | `states`, `suburb_id` | `VIC`, `12` | |
 | `sort` | `price_asc` | `newest` (default), `price_asc`, `price_desc` |
-| `near_suburb_id` or `near_lat` + `near_lng`, with `radius_km` | `12`, `5` | Within `radius_km` (1–100, default 10) of a suburb's centre or a point. Results then include `distance_km` |
+| `near_suburb_ids` or `near_lat` + `near_lng`, with `radius_km` | `12,31`, `5` | Within `radius_km` (1–100, default 10) of any of up to 10 suburbs' centres, or of a point. Results then include `distance_km` to the nearest. `near_suburb_id` (one suburb) still works |
 | `limit`, `cursor` | `20` | Up to 50 per page; pass `meta.next_cursor` to get the next page |
 
 ```json
@@ -283,6 +283,15 @@ Nothing in the seed data changes on its own, so the live updates need something 
 
 Before you start, the API, the Sidekiq worker and the web app must be running: `make api`, `make api-worker` and `make web` locally, or `make up` in Docker. Without the worker, changes are saved but never reach the browser.
 
+The commands below are for the local setup. With the Docker stack, run them inside the worker container instead, from the repository root:
+
+```bash
+docker compose exec worker bin/rails market:simulate INTERVAL=2
+docker compose exec worker bin/rails market:tick PROPERTY_ID=123 KIND=price_drop
+```
+
+`make market` and a local `bin/rails market:tick` change the development database, which the Docker stack doesn't use, so nothing would show at <http://localhost:3000>.
+
 ### Random changes
 
 ```bash
@@ -343,8 +352,8 @@ docker compose exec worker bin/rails market:tick PROPERTY_ID=123 KIND=sold
 
 | Suite | Command | What |
 |---|---|---|
-| RSpec | `make api-test` | 146 examples, ~98% line coverage. Fails on any N+1 query (Prosopite) |
-| Jest + React Testing Library | `make web-test` | 85 tests, API mocked over the network with MSW |
+| RSpec | `make api-test` | 152 examples, ~98% line coverage. Fails on any N+1 query (Prosopite) |
+| Jest + React Testing Library | `make web-test` | 99 tests, API mocked over the network with MSW |
 | Playwright | `make e2e` | 12 end-to-end tests against the real stack (needs `make deps`; Playwright starts the API, worker and web app) |
 | Evidence videos | `make evidence` | Re-records one MP4 per feature into `docs/evidence/` |
 | Query plans | `make perf` | `EXPLAIN ANALYZE` of each search on a 200,000-listing copy |
