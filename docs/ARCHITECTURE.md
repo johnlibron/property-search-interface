@@ -174,6 +174,7 @@ Uses Rails 8's built-in `rate_limit`, counted in Redis, and returns `429` with `
 
 - The seed importer validates every row on its own, upserts on `source_id` (so it's idempotent), and reconciles the database count against the file at the end. One bad row is logged and skipped instead of failing the whole import, and the count check catches rows that went missing silently. [Issue #10](ISSUES.md) covers how the sales file was mapped to listings.
 - `market:simulate` and `market:tick` fake market activity through the normal model callbacks, so the demo exercises the real pipeline.
+- **Known limitation: bulk writes don't produce live updates.** Real-time updates come from model callbacks, and `upsert_all`, `insert_all` and `update_all` skip callbacks. The seed import uses `upsert_all` and bumps the search cache version itself, which is fine for loading data. But re-running it with a newer feed would change prices and statuses silently: no `PropertyEvent`s, no broadcast, and no notification for watchers. A production feed importer would compare each incoming listing with the stored row and apply the differences with `update!`, or, for large batches, write the events in bulk and queue `PropertyChangeBroadcastJob` for them itself.
 
 ## Frontend design
 
@@ -263,6 +264,7 @@ Pages are thin: they compose features. Data access goes through `lib/api/*` and 
 ## What I'd do next
 
 - Per-property ActionCable streams, so each client receives only the listings it's showing.
+- A feed importer that turns price and status differences into `PropertyEvent`s, so bulk updates notify watchers like single edits do (see [Background jobs and data](#background-jobs-and-data)).
 - Faster radius search: sort the GiST candidates by distance with a KNN index (`<->`) or pre-filter by suburb, so it isn't a bitmap scan plus sort.
 - A "new since you last looked" count on saved searches, as a single grouped query.
 - Map view with bounding-box search (the GiST index already supports it).

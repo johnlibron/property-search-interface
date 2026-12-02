@@ -54,7 +54,7 @@ This builds the production images, creates and seeds the database, and starts ev
 | API | <http://localhost:4000> |
 | Postgres, Redis | ports `5433`, `6380` |
 
-Sign in with `demo@example.com` / `password123`. To see live updates, make the market move:
+Sign in with `demo@example.com` / `password123`. To see live updates, make the market move (more in [Simulating the market](#simulating-the-market)):
 
 ```bash
 docker compose exec worker bin/rails market:simulate
@@ -275,11 +275,69 @@ Connect to `ws://localhost:4000/cable?token=<access token>`. The token is option
 
 Each change is saved as a `PropertyEvent` in the same transaction as the update. A Sidekiq job broadcasts it once the transaction commits, so a rolled-back change is never announced.
 
-To see it working, simulate a market:
+To see it working, follow [Simulating the market](#simulating-the-market).
+
+## Simulating the market
+
+Nothing in the seed data changes on its own, so the live updates need something to change listings. The market simulator changes a listing with a normal `update!`, the same way an agent's edit or a listings feed would. The change is recorded as a `PropertyEvent`, broadcast by the worker and shown in the browser exactly as a real one would be.
+
+Before you start, the API, the Sidekiq worker and the web app must be running: `make api`, `make api-worker` and `make web` locally, or `make up` in Docker. Without the worker, changes are saved but never reach the browser.
+
+### Random changes
 
 ```bash
-make market
+make market                        # one change every 5 seconds until Ctrl-C
+make market INTERVAL=2 COUNT=10    # every 2 seconds, stop after 10
 ```
+
+Each change picks a random active or under-offer listing and prints one line, for example `[14:02:11] 24 Elizabeth Road, Darwin City NT 0800: $380,000, active`. The change is one of:
+
+| Kind | Effect |
+|---|---|
+| `price_drop` | Price falls 2–8%, rounded to the nearest $1,000 |
+| `price_rise` | Price rises 2–8% |
+| `under_offer` | An active listing goes under offer |
+| `sold` | The listing is sold (`sold_at` is set) |
+
+Listings already under offer sell half the time.
+
+### One change to a listing you choose
+
+This is the easiest way to see a watchlist notification. Open a listing in the web app; its id is at the end of the URL (`/properties/123`).
+
+```bash
+cd backend
+bin/rails market:tick PROPERTY_ID=123 KIND=price_drop
+bin/rails market:tick PROPERTY_ID=123 KIND=sold
+```
+
+Leave out `KIND` for a random change, or `PROPERTY_ID` for a random listing.
+
+In development the API also has an HTTP endpoint for the same thing, which the end-to-end tests use. It isn't mounted in production.
+
+```bash
+curl -X POST "http://localhost:4000/dev/market/tick?property_id=123&kind=price_drop"
+```
+
+### In Docker
+
+The Docker stack runs in production mode, so there's no `/dev` endpoint. Run the same tasks in the worker container:
+
+```bash
+docker compose exec worker bin/rails market:simulate INTERVAL=2
+docker compose exec worker bin/rails market:tick PROPERTY_ID=123 KIND=sold
+```
+
+### What to look for
+
+1. Open <http://localhost:3000>. The header shows **Live** once the WebSocket is connected.
+2. Run `make market`. Cards on screen update in place: the price changes and a pill such as **↓ $22,000**, **↑ $15,000**, **Under offer** or **Sold** shows for a few seconds. This works signed out too.
+3. Sign in as `demo@example.com`, save a listing with the heart on its card, and note its id. Run `bin/rails market:tick PROPERTY_ID=<id> KIND=price_drop`. You also get a "Watched property updated" notification, and the listing's new price shows on **Watchlist**.
+4. Open the listing's page to see the change in its price and status history.
+
+### Putting the data back
+
+`make api-seed` restores the seed prices and statuses, because the import updates each listing by its source id. The recorded changes stay in each listing's history. In Docker, `make reset` and then `make up` start again from a fresh database.
 
 ## Testing
 
