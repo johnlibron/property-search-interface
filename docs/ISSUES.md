@@ -208,3 +208,10 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
   | `OFFSET 5000`, for comparison | 51.8 ms | 1.0 ms (still ~45× the cursor) |
 
   The benchmark lives in the repo (`bin/rails perf:explain`), so this can be re-checked after any schema change.
+
+## 24. Playwright warned that `next start` doesn't work with standalone output
+
+- **Module:** E2E tests (found while recording the README evidence)
+- **Symptom:** Every Playwright run printed `⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.` The tests still passed.
+- **Cause:** The Docker stack (#16) switched the web app to `output: "standalone"`, but `npm start` and the Playwright web server still used `next start`.
+- **Fix:** `npm start` copies `public/` and `.next/static/` next to the standalone server and runs `node .next/standalone/server.js`, the same server the Docker image runs. Playwright sets `PORT=3000` instead of passing `-p 3000`.

@@ -2,7 +2,7 @@
 
 Search Australian property listings, filter by price, bedrooms and property type, and keep a personal watchlist that updates live when a watched property changes price or is sold.
 
-Built for the Landchecker senior full-stack coding challenge.
+Built for the Property Tech senior full-stack coding challenge.
 
 | Part | Stack |
 |---|---|
