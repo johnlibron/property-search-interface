@@ -274,3 +274,15 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
   - The setup registration uses a fresh valid random IP, and the helper's comment explains why.
   - The report is generated with `--reporters=default`.
 
+
+## 31. Price and radius only offered fixed steps, and the suburb list was long to scan
+
+- **Module:** Search filters (user feedback; the change is in #15 and reaches this PR through the stack)
+- **Symptom:** Price could only be one of nine steps ($300K, $500K, …), the radius one of five (2–50 km), and finding a suburb meant scrolling a list of every suburb.
+- **Cause:** All three were dropdowns, so any value between the steps couldn't be searched, although the API accepts any price and any radius from 1 to 100 km.
+- **Fix:**
+  - **Price** is two typed fields, Min and Max. They accept "750000", "750,000", "750k" or "1.5m", search 500ms after typing stops (or on Enter or leaving the field), tidy the number on blur, and show an error instead of searching when a price is invalid or the minimum is above the maximum.
+  - **Radius** is a typed number of kilometres (1–100). An empty or out-of-range value puts the current radius back.
+  - **Near suburb** is a search box (WAI-ARIA combobox with a list that filters as you type). A suburb name or postcode narrows the list, still grouped by state, and a clear button returns to "Anywhere". Its list is `position: fixed` like `Select`, so the sidebar can't clip it.
+  - A draggable radius slider was tried first and dropped: a typed value is quicker when you know the distance, and a slider would also need a debounce for every kilometre it passes.
+  - **Tests:** Jest covers shorthand prices, the delay, invalid and reversed ranges, the radius limits, filtering by name and postcode, and picking with the keyboard. The Playwright specs type into the fields.
