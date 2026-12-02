@@ -11,10 +11,11 @@ import { facetsQueryOptions } from "./queries";
 import { PriceRangeInputs } from "./PriceRangeInputs";
 import { RadiusInput } from "./RadiusInput";
 import { SuburbSearch } from "./SuburbSearch";
+import type { FiltersUpdate } from "./useSearchFilters";
 
 const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
 
-type Props = { filters: Filters; onChange: (next: Filters) => void };
+type Props = { filters: Filters; onChange: (update: FiltersUpdate) => void };
 
 const selectClass = "mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm";
 const labelClass = "block text-sm font-medium text-slate-700";
@@ -32,7 +33,7 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
   const [text, setText] = useState(filters.q);
   const debouncedText = useDebouncedValue(text, 300);
   useEffect(() => {
-    if (debouncedText.trim() !== filters.q) onChange({ ...filters, q: debouncedText.trim() });
+    if (debouncedText.trim() !== filters.q) onChange((current) => ({ ...current, q: debouncedText.trim() }));
     // Only the debounced text should trigger this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedText]);
@@ -43,14 +44,16 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
     setText(filters.q);
   }
 
-  const update = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
+  // Each change applies to the latest filters, so quick successive changes all stick.
+  const update = (patch: Partial<Filters>) => onChange((current) => ({ ...current, ...patch }));
 
   const toggleType = (type: PropertyType) =>
-    update({
-      propertyTypes: filters.propertyTypes.includes(type)
-        ? filters.propertyTypes.filter((t) => t !== type)
-        : [...filters.propertyTypes, type],
-    });
+    onChange((current) => ({
+      ...current,
+      propertyTypes: current.propertyTypes.includes(type)
+        ? current.propertyTypes.filter((t) => t !== type)
+        : [...current.propertyTypes, type],
+    }));
 
   const includeSold = filters.statuses.includes("sold");
   const count = activeFilterCount(filters);
@@ -90,7 +93,9 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
             id={`${ids}-near`}
             suburbs={facets?.suburbs}
             value={filters.nearSuburbId}
-            onChange={(nearSuburbId) => update({ nearSuburbId, radiusKm: filters.radiusKm ?? RADIUS_KM.default })}
+            onChange={(nearSuburbId) =>
+              onChange((current) => ({ ...current, nearSuburbId, radiusKm: current.radiusKm ?? RADIUS_KM.default }))
+            }
           />
           <RadiusInput
             id={`${ids}-radius`}
