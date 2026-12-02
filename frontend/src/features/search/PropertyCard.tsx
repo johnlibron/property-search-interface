@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { memo, type ReactNode } from "react";
 import type { Property } from "@/lib/api/schemas";
-import { formatPrice, formatRelativeDays, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/format";
+import { formatPrice, formatRelativeDays, propertyTypeLabel, STATUS_LABELS } from "@/lib/format";
 import { ChangeBadge } from "@/features/realtime/ChangeBadge";
 import { PropertyArt } from "./PropertyArt";
 
@@ -52,7 +52,7 @@ export const PropertyCard = memo(function PropertyCard({ property, action }: Pro
         </h3>
         <p className="text-sm text-slate-600">{facts.join(" · ")}</p>
         <div className="mt-auto flex items-center justify-between pt-2 text-xs text-slate-500">
-          <span>{property.category ?? PROPERTY_TYPE_LABELS[property.property_type]}</span>
+          <span>{propertyTypeLabel(property)}</span>
           <span>
             {property.distance_km != null ? `${property.distance_km} km away` : formatRelativeDays(property.listed_at)}
           </span>

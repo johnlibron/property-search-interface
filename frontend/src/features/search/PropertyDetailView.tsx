@@ -1,7 +1,7 @@
 "use client";
 
 import type { PropertyDetail } from "@/lib/api/schemas";
-import { describePriceChange, formatPrice, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/format";
+import { describePriceChange, formatPrice, propertyTypeLabel, STATUS_LABELS } from "@/lib/format";
 import { PropertyArt } from "./PropertyArt";
 
 const dateFormat = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium" });
@@ -16,7 +16,7 @@ function describeEvent(event: PropertyDetail["events"][number]) {
 
 export function PropertyDetailView({ initialProperty: property }: { initialProperty: PropertyDetail }) {
   const facts: [string, string | number | null][] = [
-    ["Type", property.category ?? PROPERTY_TYPE_LABELS[property.property_type]],
+    ["Type", propertyTypeLabel(property)],
     ["Bedrooms", property.bedrooms],
     ["Bathrooms", property.bathrooms],
     ["Car spaces", property.car_spaces],

@@ -23,6 +23,16 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   industrial: "Industrial",
 };
 
+/**
+ * The property type as the filter names it, plus the listing's own category when that
+ * doesn't already say it: "Land · Residential Lot", but "Detached House" or "Apartment".
+ */
+export function propertyTypeLabel({ property_type, category }: { property_type: PropertyType; category: string | null }) {
+  const type = PROPERTY_TYPE_LABELS[property_type];
+  if (!category) return type;
+  return category.toLowerCase().includes(type.toLowerCase()) ? category : `${type} · ${category}`;
+}
+
 export const STATUS_LABELS: Record<Status, string> = {
   active: "For sale",
   under_offer: "Under offer",
