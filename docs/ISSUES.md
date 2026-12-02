@@ -363,3 +363,10 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** The console showed React error #418 (text didn't match) on `/properties/:id`, and a history entry could read "2 Dec 2026" in the HTML but "3 Dec 2026" once the page hydrated.
 - **Cause:** Dates were formatted with `Intl.DateTimeFormat` in the machine's time zone: UTC on the server, the visitor's zone (here Asia/Manila) in the browser. Near midnight UTC they fall on different days.
 - **Fix:** `formatDate` in `lib/format.ts` always formats in `Australia/Sydney`, so the server and browser agree and the dates are Australian local dates, which suits Australian listings.
+
+## 42. The live detail-page test failed when run again
+
+- **Module:** E2E: real-time (found while re-recording the evidence)
+- **Symptom:** On the third Playwright run in a row, "anonymous visitors see public changes on search results" failed with a strict mode violation: "Price $1,736,000" matched two history entries.
+- **Cause:** The e2e database keeps its data between runs, so each run drops the price of the same first townhouse again. Two of those drops landed on the same price, and the test looked for the text anywhere in the history.
+- **Fix:** The test checks the newest history entry (the list is newest first) instead of any entry.

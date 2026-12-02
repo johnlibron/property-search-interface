@@ -56,6 +56,7 @@ test("anonymous visitors see public changes on search results", async ({ page })
   const main = page.getByRole("article").filter({ has: page.getByRole("heading", { level: 1 }) });
   await expect(main.getByTestId("price")).toHaveText(formatted);
   await expect(main.getByRole("status")).toContainText("↓");
-  await expect(main.getByText(`Price ${formatted}`)).toBeVisible();
+  // Newest first. Earlier runs may have left older changes to the same price.
+  await expect(main.getByRole("listitem").first()).toContainText(`Price ${formatted}`);
   await beat(page, 1500);
 });
