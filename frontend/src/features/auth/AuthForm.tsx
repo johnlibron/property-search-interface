@@ -14,8 +14,9 @@ type FormState = { error: string | null; fieldErrors: Record<string, string>; va
 
 const INITIAL: FormState = { error: null, fieldErrors: {}, values: {} };
 
+/** Per-field messages from a validation failure; other errors' details (e.g. retry_after) aren't fields. */
 function fieldErrors(error: unknown): Record<string, string> {
-  if (!(error instanceof ApiError) || !error.details) return {};
+  if (!(error instanceof ApiError) || error.code !== "validation_failed" || !error.details) return {};
   return Object.fromEntries(
     Object.entries(error.details).map(([field, messages]) => [field, Array.isArray(messages) ? String(messages[0]) : String(messages)]),
   );

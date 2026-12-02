@@ -99,6 +99,12 @@ describe("apiFetch", () => {
 describe("errorMessage", () => {
   it("explains rate limits and network failures in plain words", () => {
     expect(errorMessage(new ApiError(429, "rate_limited", "Too many"))).toMatch(/wait a moment/);
+    expect(errorMessage(new ApiError(429, "rate_limited", "Too many", { retry_after: 30 }))).toBe(
+      "Too many attempts. Please wait 30 seconds and try again.",
+    );
+    expect(errorMessage(new ApiError(429, "rate_limited", "Too many", { retry_after: 600 }))).toBe(
+      "Too many attempts. Please wait 10 minutes and try again.",
+    );
     expect(errorMessage(new TypeError("Failed to fetch"))).toMatch(/Can't reach the server/);
   });
 });

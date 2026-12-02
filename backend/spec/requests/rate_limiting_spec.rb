@@ -7,15 +7,15 @@ RSpec.describe "Rate limiting", :rate_limited do
     post "/api/v1/auth/login", params: { email:, password: "wrong-password" }, as: :json, headers: { "REMOTE_ADDR" => ip }
   end
 
-  it "locks one account after 5 attempts in a minute, even across IPs" do
+  it "locks one account after 5 attempts in 30 seconds, even across IPs" do
     5.times { |i| login(ip: "10.0.0.#{i + 1}") }
     expect(response).to have_http_status(:unauthorized)
 
     login(ip: "10.0.0.99")
 
     expect(response).to have_http_status(:too_many_requests)
-    expect(response.headers["Retry-After"]).to eq("60")
-    expect(json.dig("error", "code")).to eq("rate_limited")
+    expect(response.headers["Retry-After"]).to eq("30")
+    expect(json["error"]).to include("code" => "rate_limited", "details" => { "retry_after" => 30 })
   end
 
   it "limits one IP trying many accounts" do
@@ -26,7 +26,7 @@ RSpec.describe "Rate limiting", :rate_limited do
 
   it "resets after the window" do
     5.times { login }
-    travel 61.seconds do
+    travel 31.seconds do
       login
       expect(response).to have_http_status(:unauthorized)
     end

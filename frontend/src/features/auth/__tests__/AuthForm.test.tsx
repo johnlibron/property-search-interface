@@ -54,6 +54,23 @@ it("shows the API's message on bad credentials and keeps the email", async () =>
   expect(router.replace).not.toHaveBeenCalled();
 });
 
+it("says how long to wait when sign-in is rate limited", async () => {
+  server.use(
+    http.post(`${API}/auth/login`, () =>
+      HttpResponse.json(
+        { error: { code: "rate_limited", message: "Too many requests.", details: { retry_after: 30 } } },
+        { status: 429, headers: { "Retry-After": "30" } },
+      ),
+    ),
+  );
+  renderWithProviders(<AuthForm mode="login" />);
+  await userEvent.type(screen.getByLabelText("Email"), "demo@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "password123");
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts. Please wait 30 seconds and try again.");
+});
+
 it("shows field errors from registration", async () => {
   server.use(
     http.post(`${API}/auth/register`, () =>

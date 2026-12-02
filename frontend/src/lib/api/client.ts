@@ -123,9 +123,15 @@ async function readError(response: Response): Promise<ApiError> {
 /** Human-readable message for any thrown value. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.code === "rate_limited") return "You're going a bit fast. Please wait a moment and try again.";
+    if (error.code === "rate_limited") return rateLimitedMessage(Number(error.details?.retry_after));
     return error.message;
   }
   if (error instanceof TypeError) return "Can't reach the server. Check your connection and try again.";
   return "Something went wrong. Please try again.";
+}
+
+function rateLimitedMessage(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "Too many attempts. Please wait a moment and try again.";
+  const wait = seconds < 60 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minute${seconds > 60 ? "s" : ""}`;
+  return `Too many attempts. Please wait ${wait} and try again.`;
 }
