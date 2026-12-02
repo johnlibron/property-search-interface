@@ -5,11 +5,13 @@ import { memo, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { PROPERTY_TYPES, SORTS, type PropertyType, type Sort } from "@/lib/api/schemas";
-import { formatPriceCompact, PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
-import { activeFilterCount, EMPTY_FILTERS, type SearchFilters as Filters } from "@/lib/search-params";
+import { PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
+import { activeFilterCount, EMPTY_FILTERS, RADIUS_KM, type SearchFilters as Filters } from "@/lib/search-params";
 import { facetsQueryOptions } from "./queries";
+import { PriceRangeInputs } from "./PriceRangeInputs";
+import { RadiusInput } from "./RadiusInput";
+import { SuburbSearch } from "./SuburbSearch";
 
-const PRICE_STEPS = [300_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000];
 const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
 
 type Props = { filters: Filters; onChange: (next: Filters) => void };
@@ -71,29 +73,31 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
 
       <fieldset>
         <legend className={labelClass}>Price</legend>
-        <div className="mt-1 grid grid-cols-2 gap-2">
-          <label className="sr-only" htmlFor={`${ids}-min`}>
-            Minimum price
+        <PriceRangeInputs
+          minPrice={filters.minPrice}
+          maxPrice={filters.maxPrice}
+          onCommit={(range) => update(range)}
+        />
+      </fieldset>
+
+      <fieldset>
+        <legend className={labelClass}>Location</legend>
+        <div className="mt-1">
+          <label className="sr-only" htmlFor={`${ids}-near`}>
+            Near suburb
           </label>
-          <select id={`${ids}-min`} className={selectClass} value={filters.minPrice ?? ""} onChange={(e) => update({ minPrice: toNumber(e.target.value) })}>
-            <option value="">Any min</option>
-            {PRICE_STEPS.map((p) => (
-              <option key={p} value={p} disabled={filters.maxPrice != null && p > filters.maxPrice}>
-                {formatPriceCompact(p)}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor={`${ids}-max`}>
-            Maximum price
-          </label>
-          <select id={`${ids}-max`} className={selectClass} value={filters.maxPrice ?? ""} onChange={(e) => update({ maxPrice: toNumber(e.target.value) })}>
-            <option value="">Any max</option>
-            {PRICE_STEPS.map((p) => (
-              <option key={p} value={p} disabled={filters.minPrice != null && p < filters.minPrice}>
-                {formatPriceCompact(p)}
-              </option>
-            ))}
-          </select>
+          <SuburbSearch
+            id={`${ids}-near`}
+            suburbs={facets?.suburbs}
+            value={filters.nearSuburbId}
+            onChange={(nearSuburbId) => update({ nearSuburbId, radiusKm: filters.radiusKm ?? RADIUS_KM.default })}
+          />
+          <RadiusInput
+            id={`${ids}-radius`}
+            value={filters.radiusKm ?? RADIUS_KM.default}
+            disabled={!filters.nearSuburbId}
+            onCommit={(radiusKm) => update({ radiusKm })}
+          />
         </div>
       </fieldset>
 
