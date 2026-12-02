@@ -214,7 +214,7 @@ it("narrows the suburb list as you type a name, postcode or state", async () => 
 
   await userEvent.type(field, "206");
   expect(within(list).getAllByRole("option")).toHaveLength(1);
-  expect(within(list).getByRole("option")).toHaveTextContent("Chatswood2067");
+  expect(within(list).getByRole("option", { name: "Chatswood NSW 2067" })).toBeInTheDocument();
 
   await userEvent.clear(field);
   await userEvent.type(field, "zzz");

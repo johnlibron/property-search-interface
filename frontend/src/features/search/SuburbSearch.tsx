@@ -139,8 +139,13 @@ export function SuburbSearch({ id, suburbs, value, onChange }: Props) {
         <span aria-hidden="true" className="w-3 shrink-0 text-orange-600">
           {picked ? "✓" : ""}
         </span>
-        <span className={`flex-1 ${picked ? "font-medium" : ""}`}>{suburb.name}</span>
-        <span className="text-xs text-slate-400">{suburb.postcode}</span>
+        {/* Written like an address ("Chatswood NSW 2067"), so the postcode doesn't read as a count. */}
+        <span className="flex-1">
+          <span className={picked ? "font-medium" : undefined}>{suburb.name}</span>{" "}
+          <span className="text-slate-500">
+            {suburb.state} {suburb.postcode}
+          </span>
+        </span>
       </li>
     );
   };

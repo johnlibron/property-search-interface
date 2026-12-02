@@ -370,3 +370,10 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** On the third Playwright run in a row, "anonymous visitors see public changes on search results" failed with a strict mode violation: "Price $1,736,000" matched two history entries.
 - **Cause:** The e2e database keeps its data between runs, so each run drops the price of the same first townhouse again. Two of those drops landed on the same price, and the test looked for the text anywhere in the history.
 - **Fix:** The test checks the newest history entry (the list is newest first) instead of any entry.
+
+## 43. Postcodes in the suburb list looked like listing counts
+
+- **Module:** Web: search filters (found while testing)
+- **Symptom:** The suburb list showed each postcode in small grey text at the right ("Chatswood 2067"), the same style as the counts beside the property types just below ("Industrial 9"), so 2067 read as 2,067 listings.
+- **Cause:** The postcode had the styling and position of a count.
+- **Fix:** Each option is written like an address, "Chatswood NSW 2067", with the state and postcode straight after the name in the same size, as the listing cards write it.
