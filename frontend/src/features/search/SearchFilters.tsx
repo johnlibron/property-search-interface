@@ -5,11 +5,13 @@ import { memo, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { PROPERTY_TYPES, SORTS, type PropertyType, type Sort } from "@/lib/api/schemas";
-import { formatPriceCompact, PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
-import { activeFilterCount, EMPTY_FILTERS, RADIUS_OPTIONS, type SearchFilters as Filters } from "@/lib/search-params";
+import { PROPERTY_TYPE_LABELS, SORT_LABELS } from "@/lib/format";
+import { activeFilterCount, EMPTY_FILTERS, RADIUS_KM, type SearchFilters as Filters } from "@/lib/search-params";
 import { facetsQueryOptions } from "./queries";
+import { PriceRangeInputs } from "./PriceRangeInputs";
+import { RadiusInput } from "./RadiusInput";
+import { SuburbSearch } from "./SuburbSearch";
 
-const PRICE_STEPS = [300_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000];
 const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
 
 type Props = { filters: Filters; onChange: (next: Filters) => void };
@@ -71,67 +73,31 @@ export const SearchFilters = memo(function SearchFilters({ filters, onChange }: 
 
       <fieldset>
         <legend className={labelClass}>Price</legend>
-        <div className="mt-1 grid grid-cols-2 gap-2">
-          <label className="sr-only" htmlFor={`${ids}-min`}>
-            Minimum price
-          </label>
-          <select id={`${ids}-min`} className={selectClass} value={filters.minPrice ?? ""} onChange={(e) => update({ minPrice: toNumber(e.target.value) })}>
-            <option value="">Any min</option>
-            {PRICE_STEPS.map((p) => (
-              <option key={p} value={p} disabled={filters.maxPrice != null && p > filters.maxPrice}>
-                {formatPriceCompact(p)}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor={`${ids}-max`}>
-            Maximum price
-          </label>
-          <select id={`${ids}-max`} className={selectClass} value={filters.maxPrice ?? ""} onChange={(e) => update({ maxPrice: toNumber(e.target.value) })}>
-            <option value="">Any max</option>
-            {PRICE_STEPS.map((p) => (
-              <option key={p} value={p} disabled={filters.minPrice != null && p < filters.minPrice}>
-                {formatPriceCompact(p)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <PriceRangeInputs
+          minPrice={filters.minPrice}
+          maxPrice={filters.maxPrice}
+          onCommit={(range) => update(range)}
+        />
       </fieldset>
 
       <fieldset>
         <legend className={labelClass}>Location</legend>
-        <div className="mt-1 grid grid-cols-[1fr_6rem] gap-2">
+        <div className="mt-1">
           <label className="sr-only" htmlFor={`${ids}-near`}>
             Near suburb
           </label>
-          <select
+          <SuburbSearch
             id={`${ids}-near`}
-            className={selectClass}
-            value={filters.nearSuburbId ?? ""}
-            onChange={(e) => update({ nearSuburbId: toNumber(e.target.value), radiusKm: filters.radiusKm ?? 10 })}
-          >
-            <option value="">Anywhere</option>
-            {facets?.suburbs.map((suburb) => (
-              <option key={suburb.id} value={suburb.id}>
-                {suburb.name} {suburb.state}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor={`${ids}-radius`}>
-            Search radius
-          </label>
-          <select
+            suburbs={facets?.suburbs}
+            value={filters.nearSuburbId}
+            onChange={(nearSuburbId) => update({ nearSuburbId, radiusKm: filters.radiusKm ?? RADIUS_KM.default })}
+          />
+          <RadiusInput
             id={`${ids}-radius`}
-            className={selectClass}
+            value={filters.radiusKm ?? RADIUS_KM.default}
             disabled={!filters.nearSuburbId}
-            value={filters.radiusKm ?? 10}
-            onChange={(e) => update({ radiusKm: Number(e.target.value) })}
-          >
-            {RADIUS_OPTIONS.map((km) => (
-              <option key={km} value={km}>
-                {km} km
-              </option>
-            ))}
-          </select>
+            onCommit={(radiusKm) => update({ radiusKm })}
+          />
         </div>
       </fieldset>
 
