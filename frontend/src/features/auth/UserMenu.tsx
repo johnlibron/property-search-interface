@@ -4,16 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useLastSearchHref } from "@/features/search/last-search";
 import { useAuth } from "./AuthProvider";
 
 export function UserMenu() {
   const { status, user, logout } = useAuth();
   const pathname = usePathname();
+  const lastSearch = useLastSearchHref();
 
   if (status === "loading") return <Skeleton className="h-8 w-24" />;
 
   if (status === "anonymous") {
-    const next = pathname && pathname !== "/login" && pathname !== "/register" ? `?next=${encodeURIComponent(pathname)}` : "";
+    // On the search page, come back to the same search (filters included) after signing in.
+    const back = pathname === "/" ? lastSearch : pathname;
+    const next = back && pathname !== "/login" && pathname !== "/register" ? `?next=${encodeURIComponent(back)}` : "";
     return (
       <Link href={`/login${next}`} className="rounded-md px-3 py-1.5 text-sm font-medium text-orange-700 hover:bg-orange-50">
         Sign in

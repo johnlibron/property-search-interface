@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { memo } from "react";
 import type { Property } from "@/lib/api/schemas";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { returnPath } from "@/features/search/last-search";
 import { useIsWatched, useToggleWatch } from "./queries";
 
 export const WatchButton = memo(function WatchButton({ property }: { property: Property }) {
@@ -15,7 +16,8 @@ export const WatchButton = memo(function WatchButton({ property }: { property: P
 
   const onClick = () => {
     if (status !== "authenticated") {
-      router.push(`/login?next=${encodeURIComponent(pathname ?? "/")}`);
+      // From the search page, come back to the same search after signing in.
+      router.push(`/login?next=${encodeURIComponent(returnPath(pathname))}`);
       return;
     }
     toggle.mutate({ property, watch: !watched });

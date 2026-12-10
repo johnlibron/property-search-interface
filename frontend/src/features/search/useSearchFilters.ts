@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useOptimistic, useRef, useTransition } from "react";
 import { parseFilters, toSearchString, type SearchFilters } from "@/lib/search-params";
+import { rememberSearch } from "./last-search";
 
 export type FiltersUpdate = SearchFilters | ((current: SearchFilters) => SearchFilters);
 
@@ -17,6 +18,8 @@ export type FiltersUpdate = SearchFilters | ((current: SearchFilters) => SearchF
  * - Each change is a new history entry, so Back undoes the last filter change.
  *   Typed fields only report a change once typing settles, so that's one entry
  *   per search, not per keystroke.
+ * - The current search is remembered, so "Back to search" on a listing
+ *   returns to it.
  */
 export function useSearchFilters() {
   const searchParams = useSearchParams();
@@ -33,6 +36,7 @@ export function useSearchFilters() {
   const latest = useRef(urlFilters);
   useEffect(() => {
     latest.current = urlFilters;
+    rememberSearch(toSearchString(urlFilters));
   }, [urlFilters]);
 
   const setFilters = useCallback(

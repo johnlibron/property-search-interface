@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { ResultsSkeleton } from "@/features/search/PropertyCardSkeleton";
 import { PropertyCard } from "@/features/search/PropertyCard";
+import { SearchLink } from "@/features/search/SearchLink";
 import { useWatchlist } from "./queries";
 import { WatchButton } from "./WatchButton";
 
@@ -18,9 +18,7 @@ export function WatchlistView() {
     return (
       <EmptyState title="Your watchlist is empty">
         <p>Tap the heart on any property to follow its price and status here.</p>
-        <Link href="/" className="mt-3 inline-block font-medium text-orange-600 hover:underline">
-          Find properties
-        </Link>
+        <SearchLink className="mt-3 inline-block font-medium text-orange-600 hover:underline">Find properties</SearchLink>
       </EmptyState>
     );
   }

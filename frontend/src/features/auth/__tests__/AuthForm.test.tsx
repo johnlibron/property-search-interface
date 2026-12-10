@@ -6,6 +6,7 @@ import { renderWithProviders } from "@/test/render";
 import { session } from "@/test/fixtures";
 import { navigationMock, router, setSearchParams } from "@/test/next-navigation";
 import { API, server } from "@/test/server";
+import { rememberSearch } from "@/features/search/last-search";
 import { AuthForm } from "../AuthForm";
 
 jest.mock("next/navigation", () => navigationMock);
@@ -36,6 +37,19 @@ it("ignores an off-site ?next=", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+});
+
+it("without a ?next=, goes back to the last search rather than an empty one", async () => {
+  rememberSearch("?min_bedrooms=3");
+  server.use(http.post(`${API}/auth/login`, () => HttpResponse.json(session())));
+  renderWithProviders(<AuthForm mode="login" />);
+
+  await userEvent.type(screen.getByLabelText("Email"), "demo@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "password123");
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/?min_bedrooms=3"));
+  rememberSearch("");
 });
 
 it("shows the API's message on bad credentials and keeps the email", async () => {

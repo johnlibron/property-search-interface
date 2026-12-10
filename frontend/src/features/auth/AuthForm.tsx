@@ -6,6 +6,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { ApiError, errorMessage } from "@/lib/api/client";
+import { lastSearchHref } from "@/features/search/last-search";
 import { useAuth } from "./AuthProvider";
 import { safeRedirect } from "./safe-redirect";
 
@@ -40,7 +41,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
 function AuthFormContent({ mode }: { mode: Mode }) {
   const { login, register } = useAuth();
   const router = useRouter();
-  const next = safeRedirect(useSearchParams().get("next"));
+  const nextParam = useSearchParams().get("next");
+  const next = safeRedirect(nextParam);
 
   const [state, formAction, pending] = useActionState(async (_prev: FormState, form: FormData): Promise<FormState> => {
     const values = Object.fromEntries(["name", "email"].map((k) => [k, String(form.get(k) ?? "")]));
@@ -49,7 +51,8 @@ function AuthFormContent({ mode }: { mode: Mode }) {
       const password = String(form.get("password"));
       if (mode === "login") await login(email, password);
       else await register({ name: String(form.get("name")), email, password });
-      router.replace(next);
+      // Without a usable ?next=, go back to the last search rather than an empty one.
+      router.replace(safeRedirect(nextParam, lastSearchHref()));
       return INITIAL;
     } catch (error) {
       return { error: errorMessage(error), fieldErrors: fieldErrors(error), values };
