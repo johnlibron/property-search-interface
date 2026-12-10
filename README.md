@@ -362,7 +362,7 @@ docker compose exec worker bin/rails market:tick PROPERTY_ID=123 KIND=sold
 
 The latest Playwright run, against the real API, worker and a production build of the web app:
 
-![Playwright run: 12 tests passed](docs/evidence/e2e-run.png)
+![Playwright run: 14 tests passed](docs/evidence/e2e-run.png)
 
 ## Documentation
 
