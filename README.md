@@ -353,8 +353,8 @@ docker compose exec worker bin/rails market:tick PROPERTY_ID=123 KIND=sold
 | Suite | Command | What |
 |---|---|---|
 | RSpec | `make api-test` | 152 examples, ~98% line coverage. Fails on any N+1 query (Prosopite) |
-| Jest + React Testing Library | `make web-test` | 99 tests, API mocked over the network with MSW |
-| Playwright | `make e2e` | 12 end-to-end tests against the real stack (needs `make deps`; Playwright starts the API, worker and web app) |
+| Jest + React Testing Library | `make web-test` | 109 tests, API mocked over the network with MSW |
+| Playwright | `make e2e` | 14 end-to-end tests against the real stack (needs `make deps`; Playwright starts the API, worker and web app) |
 | Evidence videos | `make evidence` | Re-records one MP4 per feature into `docs/evidence/` |
 | Query plans | `make perf` | `EXPLAIN ANALYZE` of each search on a 200,000-listing copy |
 
