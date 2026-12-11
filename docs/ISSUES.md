@@ -377,3 +377,11 @@ Newest entries go at the bottom. Each entry names the module (PR) it belongs to.
 - **Symptom:** The suburb list showed each postcode in small grey text at the right ("Chatswood 2067"), the same style as the counts beside the property types just below ("Industrial 9"), so 2067 read as 2,067 listings.
 - **Cause:** The postcode had the styling and position of a count.
 - **Fix:** Each option is written like an address, "Chatswood NSW 2067", with the state and postcode straight after the name in the same size, as the listing cards write it.
+
+## 44. Going back to the search lost the filters
+
+- **Module:** Web: search, property detail, watchlist, sign-in (found while testing)
+- **Symptom:** After filtering the search, every way back to it except the browser's Back button showed an empty search: "← Back to search" on a listing, the header's Search link and logo (e.g. from the watchlist), "Find properties" on an empty watchlist, and signing in (from the header or by saving a listing while signed out).
+- **Cause:** These links were all hard-coded to `/`, and the sign-in return path used only the pathname (`/`), never the query. Filters live only in the search page's URL, so other pages had no way to know them.
+- **Fix:** `useSearchFilters` remembers the current search's query string (as the app reads it, so invalid params are dropped) in a small per-tab store, `features/search/last-search.ts`, backed by `sessionStorage` and read with `useSyncExternalStore`. `SearchLink` links to that search, or to `/` when there is none; the header, the listing page, the empty watchlist and the 404 page use it. Signing in from the search page returns to the search with its filters, and a sign-in without `?next=` goes to the last search too. "Clear filters" starts a new search, which is then the one remembered. If `sessionStorage` is blocked, the search is kept in memory instead. Jest and Playwright tests cover each path.
+- **Test note:** the first version of the Playwright test found two "Minimum bedrooms" fields, because Next.js keeps earlier visits to the search page mounted but hidden. The test uses role queries, which skip hidden routes.
