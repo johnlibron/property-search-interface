@@ -88,15 +88,18 @@ export async function apiFetch<S extends z.ZodType | undefined = undefined>(
     });
   };
 
-  let response = await send(authHooks.getToken());
+  const sentToken = authHooks.getToken();
+  let response = await send(sentToken);
 
   if (response.status === 401 && !options.anonymous && authHooks.getToken()) {
     const error = await readError(response);
     if (!REFRESHABLE_CODES.has(error.code)) throw error;
 
     // Expired: a refresh gets a new token. Ended (signed out in another tab):
-    // the refresh fails too, which signs this tab out.
-    const fresh = await authHooks.refresh();
+    // the refresh fails too, which signs this tab out. If another request already
+    // refreshed while this one was in flight, retry with that token instead.
+    const current = authHooks.getToken();
+    const fresh = current !== sentToken ? current : await authHooks.refresh();
     if (!fresh) throw error;
     response = await send(fresh);
   }
