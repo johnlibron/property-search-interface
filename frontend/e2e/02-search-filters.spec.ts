@@ -1,4 +1,4 @@
-import { beat, choose, expect, test } from "./fixtures";
+import { API, beat, choose, expect, test } from "./fixtures";
 
 const prices = async (page: import("@playwright/test").Page) =>
   (await page.getByTestId("price").allTextContents()).map((t) => Number(t.replace(/[^\d]/g, "")));
@@ -71,4 +71,81 @@ test("filter by text, price, bedrooms, type and sort", async ({ page }) => {
   await expect(page.getByLabel("Minimum bedrooms")).toHaveValue("3");
   await expect(page.getByLabel(/^House/)).toBeChecked();
   await beat(page);
+});
+
+const SEARCH = "/?min_bedrooms=3&property_types=house&sort=price_asc";
+const SEARCH_URL = /\/\?min_bedrooms=3&property_types=house&sort=price_asc$/;
+
+// Role queries: Next.js keeps earlier visits to the search page mounted but hidden.
+const minBedrooms = (page: import("@playwright/test").Page) => page.getByRole("textbox", { name: "Minimum bedrooms" });
+
+async function expectSearchKept(page: import("@playwright/test").Page) {
+  await expect(page).toHaveURL(SEARCH_URL);
+  await expect(minBedrooms(page)).toHaveValue("3");
+  await expect(page.getByRole("checkbox", { name: /^House/ })).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveText("Price (low to high)");
+}
+
+test("every way back to search keeps the filters", async ({ page }) => {
+  await page.goto(SEARCH);
+  const main = page.getByRole("main");
+  const header = page.getByRole("banner");
+
+  // From a listing, by its "Back to search" link.
+  await main.locator("article h3 a").first().click();
+  await expect(page).toHaveURL(/\/properties\/\d+$/);
+  await main.getByRole("link", { name: "← Back to search" }).click();
+  await expectSearchKept(page);
+
+  // From the watchlist, by the header's Search link.
+  await header.getByRole("link", { name: "Watchlist" }).click();
+  await expect(page).toHaveURL(/\/watchlist$/);
+  await header.getByRole("link", { name: "Search", exact: true }).click();
+  await expectSearchKept(page);
+
+  // And by the logo.
+  await header.getByRole("link", { name: "Watchlist" }).click();
+  await header.getByRole("link", { name: /^Property/ }).click();
+  await expectSearchKept(page);
+
+  // After a reload of another page (the last search is kept for the tab).
+  await header.getByRole("link", { name: "Watchlist" }).click();
+  await page.reload();
+  await header.getByRole("link", { name: "Search", exact: true }).click();
+  await expectSearchKept(page);
+
+  // Clearing the filters starts a new search, which is then the one kept.
+  await main.getByRole("button", { name: /Clear filters/ }).first().click();
+  await expect(page).toHaveURL(/\/\?sort=price_asc$/);
+  await header.getByRole("link", { name: "Watchlist" }).click();
+  await header.getByRole("link", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/\/\?sort=price_asc$/);
+  await expect(minBedrooms(page)).toHaveValue("");
+});
+
+test("signing in from a filtered search comes back to it", async ({ page, request, ip }) => {
+  const email = `return-${Date.now()}@example.com`;
+  const created = await request.post(`${API}/api/v1/auth/register`, {
+    data: { user: { name: "Return Tester", email, password: "password123" } },
+    headers: { "X-Forwarded-For": ip },
+  });
+  expect(created.status()).toBe(201);
+
+  await page.goto(SEARCH);
+  // Saving a listing while signed out goes to sign-in first.
+  const firstCard = page.getByRole("main").locator("article").first();
+  await firstCard.getByRole("button", { name: /to watchlist$/ }).click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("password123");
+  await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
+  await expectSearchKept(page);
+
+  // Signing out and in from the header does the same.
+  await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("password123");
+  await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
+  await expectSearchKept(page);
 });

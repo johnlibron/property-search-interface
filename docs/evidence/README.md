@@ -34,5 +34,5 @@ Recorded by the Playwright end-to-end tests against the real stack: the Rails AP
 | [test-reports/rspec.txt](test-reports/rspec.txt) | Every RSpec example by name, with line and branch coverage |
 | [test-reports/jest.txt](test-reports/jest.txt) | Every Jest + React Testing Library test, with per-file coverage |
 | [test-reports/e2e.txt](test-reports/e2e.txt) | The Playwright run |
-| [e2e-run.png](e2e-run.png) | Screenshot of the latest Playwright run: 12 passed |
+| [e2e-run.png](e2e-run.png) | Screenshot of the latest Playwright run: 14 passed |
 | [query-plans.md](query-plans.md) | `EXPLAIN (ANALYZE, BUFFERS)` for each search shape on 200,000 listings (`make perf`) |

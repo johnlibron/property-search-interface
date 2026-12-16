@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { makeProperty, session } from "@/test/fixtures";
+import { rememberSearch } from "@/features/search/last-search";
 import { navigationMock, router, setPathname } from "@/test/next-navigation";
 import { renderWithProviders } from "@/test/render";
 import { API, server } from "@/test/server";
@@ -73,6 +74,19 @@ describe("WatchButton", () => {
     await new Promise((r) => setTimeout(r, 20)); // let the session check settle
     await userEvent.click(screen.getByRole("button"));
     expect(router.push).toHaveBeenCalledWith("/login?next=%2F");
+  });
+
+  it("brings signed-out users back to the same search, filters included", async () => {
+    server.use(signedOut);
+    setPathname("/");
+    rememberSearch("?min_bedrooms=3&property_types=house");
+    renderWithProviders(<WatchButton property={makeProperty()} />);
+    await waitFor(() => expect(screen.getByRole("button")).toBeEnabled());
+
+    await new Promise((r) => setTimeout(r, 20)); // let the session check settle
+    await userEvent.click(screen.getByRole("button"));
+    expect(router.push).toHaveBeenCalledWith(`/login?next=${encodeURIComponent("/?min_bedrooms=3&property_types=house")}`);
+    rememberSearch("");
   });
 });
 
